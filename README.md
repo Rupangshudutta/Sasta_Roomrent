@@ -12,7 +12,7 @@ Broker-free PGs, shared rooms, single rooms and flats for long-term stays in Ind
 | Auth               | Supabase Auth                               |
 | Storage            | Supabase Storage                            |
 | Payments           | Razorpay                                    |
-| Deployment         | Netlify                                     |
+| Deployment         | Cloudflare Workers (OpenNext adapter)       |
 | DNS / Security     | Cloudflare                                  |
 | Repository / CI    | GitHub + GitHub Actions                     |
 
@@ -83,20 +83,27 @@ Supabase Row Level Security controls access by role and ownership. Secrets stay 
 
 ```bash
 npm install
-npm run dev
+npm run dev        # next dev (Turbopack)
+npm run preview    # OpenNext build, then serve it in the local Workers runtime (workerd)
 ```
 
-Create `.env.local` with Supabase and Razorpay credentials.
+Create `.env.local` with Supabase and Razorpay credentials (see `.env.example`). `npm run preview`
+also reads `.dev.vars` (gitignored) for runtime values; put `NEXTJS_ENV=development` there.
 
 ## Deployment
 
 ```text
-GitHub → Netlify → Next.js
-                     ↓
-                 Supabase
-                     ↓
-                  Razorpay
+GitHub → Cloudflare Workers Builds → Worker `sasta-roomrent` (Next.js via @opennextjs/cloudflare)
+                                        ↓
+                                    Supabase
+                                        ↓
+                                    Razorpay
 ```
+
+`npm run build` is the OpenNext build (`.open-next/`); `npm run build:next` is the plain
+`next build --webpack` it calls. `npm run deploy` builds and deploys with Wrangler. Config:
+`wrangler.jsonc`, `open-next.config.ts`, `worker.ts` (adds the daily Cron Trigger). Operator steps
+are in [`LAUNCH.md`](./LAUNCH.md).
 
 Development and MVP infrastructure should remain on free tiers until usage requires upgrades.
 

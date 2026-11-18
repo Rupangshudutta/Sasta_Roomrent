@@ -12,7 +12,7 @@ import type { RateLimitRule } from "./rate-limit.rules";
 /**
  * Fixed-window rate limiting backed by the consume_rate_limit() RPC.
  *
- * Why in Postgres: Netlify functions are stateless, so an in-memory counter
+ * Why in Postgres: serverless instances (Workers isolates) are stateless, so an in-memory counter
  * would reset on every cold start and differ per instance. Supabase is already
  * the one shared store we have; a single upsert per request is cheap at our
  * scale and needs no Redis.
@@ -24,10 +24,14 @@ import type { RateLimitRule } from "./rate-limit.rules";
  */
 export { rateLimitRules, type RateLimitRule } from "./rate-limit.rules";
 
-/** Client IP as seen by Netlify, falling back to the standard proxy header. */
+/**
+ * Client IP as seen by the host: Cloudflare (`cf-connecting-ip`), Netlify while it still
+ * serves traffic (`x-nf-client-connection-ip`), then the standard proxy header.
+ */
 export async function clientIdentifier(): Promise<string> {
   const h = await headers();
   const ip =
+    h.get("cf-connecting-ip") ??
     h.get("x-nf-client-connection-ip") ??
     h.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     "unknown";

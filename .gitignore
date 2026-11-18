@@ -27,3 +27,8 @@ next-env.d.ts
 *.pem
 *.log
 .netlify
+
+# cloudflare / opennext build output and local secrets
+.open-next
+.wrangler
+.dev.vars*

@@ -500,7 +500,9 @@ type SearchableSelectProps = Omit<SelectProps, "placeholder"> & {
 /**
  * `Select` for long lists: the control is a text box that filters the options as you
  * type, but the form still receives one of the option values (a hidden input), never
- * the typed text. Leaving the box without choosing restores the chosen option's label.
+ * the typed text. Focusing empties the box (the current choice stays visible as the
+ * placeholder) so typing always starts a fresh search; leaving without choosing
+ * restores the chosen option's label.
  */
 export function SearchableSelect({
   id,
@@ -548,6 +550,13 @@ export function SearchableSelect({
     menu.hide();
   }
 
+  function startSearch() {
+    setQuery("");
+    setTyping(false);
+    setActiveIndex(-1);
+    menu.show();
+  }
+
   function settle() {
     setQuery(labelOf(value));
     setTyping(false);
@@ -565,9 +574,9 @@ export function SearchableSelect({
       return;
     }
     if (event.key === "Enter") {
-      // Never submit the form with half-typed text; pick the highlighted or only match.
+      // Never submit the form with half-typed text; pick the highlighted or best match.
       event.preventDefault();
-      const active = results[activeIndex] ?? (results.length === 1 ? results[0] : undefined);
+      const active = results[activeIndex] ?? (typing ? results[0] : undefined);
       if (active) choose(active);
       return;
     }
@@ -613,19 +622,20 @@ export function SearchableSelect({
         aria-required={required}
         disabled={disabled}
         autoComplete="off"
-        placeholder={placeholder ?? "Type to search"}
+        placeholder={(menu.isOpen && labelOf(value)) || placeholder || "Type to search"}
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
           setTyping(true);
-          setActiveIndex(0);
+          // Nothing highlighted: ArrowDown goes to the first match, Enter takes it.
+          setActiveIndex(-1);
           menu.show();
         }}
-        onFocus={(event) => {
-          event.target.select();
-          menu.show();
+        onFocus={startSearch}
+        onClick={() => {
+          // Focus can stay in the box after a choice; a new click starts a new search.
+          if (!typing) startSearch();
         }}
-        onClick={menu.show}
         onBlur={settle}
         onKeyDown={onKeyDown}
         className={cn(controlClass, "pr-10", className)}

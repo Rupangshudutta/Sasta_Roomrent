@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { fail, formDataToObject, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
 import { getCurrentUser } from "@/lib/auth/session";
+import { checkRateLimit, rateLimitedMessage, rateLimitRules } from "@/lib/security/rate-limit";
 import { mapDatabaseError } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 import { PROPERTY_PHOTOS_BUCKET } from "@/lib/supabase/storage";
@@ -77,8 +78,12 @@ async function replaceAmenities(propertyId: string, slugs: string[]) {
  */
 async function resolveCityId(
   values: ListingFormValues,
+  userId: string,
 ): Promise<{ cityId: number; error: null } | { cityId: null; error: ListingSaveResult }> {
   if (values.cityId !== OTHER_CITY) return { cityId: values.cityId, error: null };
+  if (!(await checkRateLimit(rateLimitRules.otherCity, userId))) {
+    return { cityId: null, error: fail("rate_limited", rateLimitedMessage) };
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("request_city", {
     p_name: values.otherCity ?? "",
@@ -122,7 +127,7 @@ export async function createListingAction(
   const parsed = listingFormSchema.safeParse(formDataToObject(formData));
   if (!parsed.success) return fromZodError(parsed.error);
   const values = parsed.data;
-  const city = await resolveCityId(values);
+  const city = await resolveCityId(values, user.id);
   if (city.error) return city.error;
 
   const supabase = await createClient();
@@ -171,7 +176,7 @@ export async function updateListingAction(
 
   const existing = await getOwnerListingById(listingId);
   if (!existing) return fail("not_found", "This listing was not found.");
-  const city = await resolveCityId(values);
+  const city = await resolveCityId(values, user.id);
   if (city.error) return city.error;
 
   const nextStatus =

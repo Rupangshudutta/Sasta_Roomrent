@@ -36,4 +36,21 @@
   "observability": {
     "enabled": true,
   },
+  // Builds .open-next/ inside Workers Builds when its dashboard build command is empty
+  // (no-op locally and when already built); see the script.
+  "build": {
+    "command": "node scripts/cf/workers-ci-build.mjs",
+  },
+  // Settings for `wrangler preview` (Workers Builds' deploy command on PR branches). Wrangler
+  // requires non-inheritable settings to be repeated here. Service bindings and cron triggers
+  // do not apply to previews; the self-reference binding is only used by ISR revalidation.
+  "previews": {
+    "images": {
+      "binding": "IMAGES",
+    },
+    "placement": { "mode": "smart" },
+    "observability": {
+      "enabled": true,
+    },
+  },
 }

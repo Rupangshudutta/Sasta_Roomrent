@@ -8,7 +8,7 @@ until cut-over).
 
 Hosting is moving from Netlify to the Cloudflare Worker `sasta-roomrent` (Workers Builds, connected to
 this GitHub repo). Until cut-over is confirmed, Netlify keeps its own copies of these variables.
-`WORKER_URL` below means `https://sasta-roomrent.<account-subdomain>.workers.dev` (Workers & Pages →
+`WORKER_URL` below means `https://sasta-roomrent.rupangshudutta.workers.dev` (Workers & Pages →
 sasta-roomrent → Settings → Domains & Routes), or the custom domain once attached.
 
 Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both:
@@ -48,7 +48,7 @@ Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, st
    domain; `https://sastaroomrent.netlify.app` until cut-over). Redirect URLs (keep the Netlify ones
    until the Netlify site is deleted):
    - `WORKER_URL/auth/confirm` and `WORKER_URL/auth/callback`
-   - `https://*-sasta-roomrent.<account-subdomain>.workers.dev/auth/**` (Workers preview URLs)
+   - `https://*-sasta-roomrent.rupangshudutta.workers.dev/auth/**` (Workers preview URLs)
    - `https://<custom-domain>/auth/confirm` and `https://<custom-domain>/auth/callback` once a domain is attached
    - legacy: `https://sastaroomrent.netlify.app/auth/confirm`, `https://sastaroomrent.netlify.app/auth/callback`,
      `https://*--sastaroomrent.netlify.app/auth/**`
@@ -79,10 +79,12 @@ Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, st
    Smart Placement, so Cloudflare runs the worker near the database when that is faster than running it
    near the visitor. Check Workers → sasta-roomrent → Metrics → Placement after a day of traffic.
 7. **Cloudflare Worker** (`sasta-roomrent`, Workers Builds connected to this repo):
-   - Settings → Build: build command `npm run build` (the OpenNext build), deploy command
-     `npx wrangler deploy`, root `/`, production branch `Rupangshu-Dev` (later `main`, section 3).
-     Non-production branch builds: on, with deploy command `npx wrangler versions upload` (each PR gets
-     a preview URL without touching production).
+   - Settings → Build works as configured today: build command empty, deploy command
+     `npx wrangler deploy` (production) / `npx wrangler preview` (PR branches, Workers Previews beta),
+     root `/`. Wrangler runs `build.command` from `wrangler.jsonc`
+     (`scripts/cf/workers-ci-build.mjs`), which runs `npm run build` inside Workers Builds. Setting the
+     dashboard build command to `npm run build` also works, and the script then skips. Production
+     branch: `Rupangshu-Dev` (later `main`, section 3).
    - Add the build variables and runtime secrets from section 1, then retry the latest build.
    - Config lives in the repo: `wrangler.jsonc` (bindings `ASSETS`, `IMAGES` for `next/image`,
      `WORKER_SELF_REFERENCE`; Smart Placement; observability), `open-next.config.ts` and `worker.ts`.

@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 
-import { Select } from "@/components/ui/dropdown";
+import { SearchableSelect } from "@/components/ui/dropdown";
 import type { Amenity, City } from "@/features/catalog/queries";
 import {
   furnishingLabels,
@@ -63,15 +63,14 @@ export function FilterPanel({ filter, cities, amenities, idPrefix }: Props) {
         <label htmlFor={id("city")} className="sr-only">
           City
         </label>
-        <Select
+        <SearchableSelect
           id={id("city")}
           label="City"
           name="city"
           defaultValue={filter.city}
-          options={[
-            { value: "", label: "All cities" },
-            ...cities.map((c) => ({ value: c.slug, label: c.name })),
-          ]}
+          options={cities.map((c) => ({ value: c.slug, label: c.name, description: c.state }))}
+          pinnedOptions={[{ value: "", label: "All cities" }]}
+          placeholder="All cities"
           className="px-3 py-2 sm:text-sm"
         />
       </Section>

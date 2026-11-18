@@ -123,6 +123,15 @@ export async function createListingAction(
 ): Promise<ListingSaveResult> {
   const { user, error: authError } = await requireOwner();
   if (!user) return authError;
+  // Admins may edit listings but RLS lets only owners create them. Stop here with a
+  // clear message, before an "Other" city would be added for a listing that cannot
+  // be saved.
+  if (user.role !== "owner") {
+    return fail(
+      "forbidden",
+      "Only owner accounts can add listings. Sign in with your owner account to add one.",
+    );
+  }
 
   const parsed = listingFormSchema.safeParse(formDataToObject(formData));
   if (!parsed.success) return fromZodError(parsed.error);

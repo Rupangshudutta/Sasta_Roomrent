@@ -40,14 +40,32 @@ export default async function OwnerDashboardPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile label="Total listings" value={counts.total} Icon={Building2} />
-        <StatTile label="Live" value={counts.approved} Icon={CheckCircle2} tone="success" />
-        <StatTile label="In review" value={counts.pending} Icon={Clock} tone="warning" />
+        <StatTile
+          label="Total listings"
+          value={counts.total}
+          Icon={Building2}
+          href="/owner/properties"
+        />
+        <StatTile
+          label="Live"
+          value={counts.approved}
+          Icon={CheckCircle2}
+          tone="success"
+          href="/owner/properties?status=approved"
+        />
+        <StatTile
+          label="In review"
+          value={counts.pending}
+          Icon={Clock}
+          tone="warning"
+          href="/owner/properties?status=pending"
+        />
         <StatTile
           label="New requests"
           value={pendingRequests}
           Icon={CalendarCheck}
           tone="secondary"
+          href="/owner/bookings"
         />
       </div>
 

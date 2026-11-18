@@ -3,6 +3,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 
+import { numberInputGuards } from "@/components/ui/field";
 import { cn } from "@/lib/utils/cn";
 
 type Preset = { label: string; min?: number; max?: number };
@@ -118,6 +119,7 @@ export function RentRangeFilter({ idPrefix, minRent, maxRent }: Props) {
             value={min}
             onChange={(e) => setMin(e.target.value)}
             className={numberInput}
+            {...numberInputGuards}
           />
           <label className="sr-only" htmlFor={`${idPrefix}-max`}>
             Maximum rent
@@ -133,6 +135,7 @@ export function RentRangeFilter({ idPrefix, minRent, maxRent }: Props) {
             value={max}
             onChange={(e) => setMax(e.target.value)}
             className={numberInput}
+            {...numberInputGuards}
           />
         </div>
       ) : null}

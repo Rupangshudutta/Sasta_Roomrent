@@ -320,13 +320,13 @@ isOneToOne: false
                   ]
                 },"properties": {
                   Row: {
-                    "address_line1": string,"address_line2": string | null,"alt_contact_phone": string | null,"approved_at": string | null,"approved_by": string | null,"available_from": string | null,"available_rooms": number,"city_id": number,"contact_phone": string,"created_at": string,"description": string | null,"furnishing": Database["public"]['Enums']["furnishing"],"gender_preference": Database["public"]['Enums']["gender_preference"],"house_rules": string | null,"id": string,"is_demo": boolean,"is_featured": boolean,"latitude": number | null,"locality": string,"longitude": number | null,"maintenance_amount": number,"min_lease_months": number,"owner_id": string,"pincode": string,"property_type": Database["public"]['Enums']["property_type"],"rating_avg": number,"rating_count": number,"rejection_reason": string | null,"rent_amount": number,"search_tsv": unknown,"security_deposit": number,"state": string,"status": Database["public"]['Enums']["listing_status"],"submitted_at": string | null,"title": string,"total_rooms": number,"updated_at": string,"views_count": number
+                    "address_line1": string,"address_line2": string | null,"alt_contact_phone": string | null,"approved_at": string | null,"approved_by": string | null,"available_from": string | null,"available_rooms": number,"city_id": number,"contact_phone": string,"created_at": string,"description": string | null,"drinking_allowed": boolean,"electricity_billing": string,"electricity_rate": number | null,"furnishing": Database["public"]['Enums']["furnishing"],"gate_closing_time": string | null,"gender_preference": Database["public"]['Enums']["gender_preference"],"guest_policy": string,"guests_until": string | null,"house_rules": string | null,"id": string,"included_bills": (string)[],"is_demo": boolean,"is_featured": boolean,"latitude": number | null,"locality": string,"longitude": number | null,"maintenance_amount": number,"min_lease_months": number,"owner_id": string,"pincode": string,"property_type": Database["public"]['Enums']["property_type"],"rating_avg": number,"rating_count": number,"rejection_reason": string | null,"rent_amount": number,"search_tsv": unknown,"security_deposit": number,"smoking_allowed": boolean,"state": string,"status": Database["public"]['Enums']["listing_status"],"submitted_at": string | null,"title": string,"total_rooms": number,"updated_at": string,"views_count": number
                   }
                   Insert: {
-                    "address_line1": string,"address_line2"?: string | null,"alt_contact_phone"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"available_from"?: string | null,"available_rooms"?: number,"city_id": number,"contact_phone": string,"created_at"?: string,"description"?: string | null,"furnishing"?: Database["public"]['Enums']["furnishing"],"gender_preference"?: Database["public"]['Enums']["gender_preference"],"house_rules"?: string | null,"id"?: string,"is_demo"?: boolean,"is_featured"?: boolean,"latitude"?: number | null,"locality": string,"longitude"?: number | null,"maintenance_amount"?: number,"min_lease_months"?: number,"owner_id": string,"pincode": string,"property_type": Database["public"]['Enums']["property_type"],"rating_avg"?: number,"rating_count"?: number,"rejection_reason"?: string | null,"rent_amount": number,"search_tsv"?: never,"security_deposit"?: number,"state": string,"status"?: Database["public"]['Enums']["listing_status"],"submitted_at"?: string | null,"title": string,"total_rooms"?: number,"updated_at"?: string,"views_count"?: number
+                    "address_line1": string,"address_line2"?: string | null,"alt_contact_phone"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"available_from"?: string | null,"available_rooms"?: number,"city_id": number,"contact_phone": string,"created_at"?: string,"description"?: string | null,"drinking_allowed"?: boolean,"electricity_billing"?: string,"electricity_rate"?: number | null,"furnishing"?: Database["public"]['Enums']["furnishing"],"gate_closing_time"?: string | null,"gender_preference"?: Database["public"]['Enums']["gender_preference"],"guest_policy"?: string,"guests_until"?: string | null,"house_rules"?: string | null,"id"?: string,"included_bills"?: (string)[],"is_demo"?: boolean,"is_featured"?: boolean,"latitude"?: number | null,"locality": string,"longitude"?: number | null,"maintenance_amount"?: number,"min_lease_months"?: number,"owner_id": string,"pincode": string,"property_type": Database["public"]['Enums']["property_type"],"rating_avg"?: number,"rating_count"?: number,"rejection_reason"?: string | null,"rent_amount": number,"search_tsv"?: never,"security_deposit"?: number,"smoking_allowed"?: boolean,"state": string,"status"?: Database["public"]['Enums']["listing_status"],"submitted_at"?: string | null,"title": string,"total_rooms"?: number,"updated_at"?: string,"views_count"?: number
                   }
                   Update: {
-                    "address_line1"?: string,"address_line2"?: string | null,"alt_contact_phone"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"available_from"?: string | null,"available_rooms"?: number,"city_id"?: number,"contact_phone"?: string,"created_at"?: string,"description"?: string | null,"furnishing"?: Database["public"]['Enums']["furnishing"],"gender_preference"?: Database["public"]['Enums']["gender_preference"],"house_rules"?: string | null,"id"?: string,"is_demo"?: boolean,"is_featured"?: boolean,"latitude"?: number | null,"locality"?: string,"longitude"?: number | null,"maintenance_amount"?: number,"min_lease_months"?: number,"owner_id"?: string,"pincode"?: string,"property_type"?: Database["public"]['Enums']["property_type"],"rating_avg"?: number,"rating_count"?: number,"rejection_reason"?: string | null,"rent_amount"?: number,"search_tsv"?: never,"security_deposit"?: number,"state"?: string,"status"?: Database["public"]['Enums']["listing_status"],"submitted_at"?: string | null,"title"?: string,"total_rooms"?: number,"updated_at"?: string,"views_count"?: number
+                    "address_line1"?: string,"address_line2"?: string | null,"alt_contact_phone"?: string | null,"approved_at"?: string | null,"approved_by"?: string | null,"available_from"?: string | null,"available_rooms"?: number,"city_id"?: number,"contact_phone"?: string,"created_at"?: string,"description"?: string | null,"drinking_allowed"?: boolean,"electricity_billing"?: string,"electricity_rate"?: number | null,"furnishing"?: Database["public"]['Enums']["furnishing"],"gate_closing_time"?: string | null,"gender_preference"?: Database["public"]['Enums']["gender_preference"],"guest_policy"?: string,"guests_until"?: string | null,"house_rules"?: string | null,"id"?: string,"included_bills"?: (string)[],"is_demo"?: boolean,"is_featured"?: boolean,"latitude"?: number | null,"locality"?: string,"longitude"?: number | null,"maintenance_amount"?: number,"min_lease_months"?: number,"owner_id"?: string,"pincode"?: string,"property_type"?: Database["public"]['Enums']["property_type"],"rating_avg"?: number,"rating_count"?: number,"rejection_reason"?: string | null,"rent_amount"?: number,"search_tsv"?: never,"security_deposit"?: number,"smoking_allowed"?: boolean,"state"?: string,"status"?: Database["public"]['Enums']["listing_status"],"submitted_at"?: string | null,"title"?: string,"total_rooms"?: number,"updated_at"?: string,"views_count"?: number
                   }
                   Relationships: [
                     {
@@ -545,10 +545,17 @@ isOneToOne: false
 "contact_phone": string,
 "created_at": string,
 "description": string | null,
+"drinking_allowed": boolean,
+"electricity_billing": string,
+"electricity_rate": number | null,
 "furnishing": Database["public"]['Enums']["furnishing"],
+"gate_closing_time": string | null,
 "gender_preference": Database["public"]['Enums']["gender_preference"],
+"guest_policy": string,
+"guests_until": string | null,
 "house_rules": string | null,
 "id": string,
+"included_bills": (string)[],
 "is_demo": boolean,
 "is_featured": boolean,
 "latitude": number | null,
@@ -565,6 +572,7 @@ isOneToOne: false
 "rent_amount": number,
 "search_tsv": unknown,
 "security_deposit": number,
+"smoking_allowed": boolean,
 "state": string,
 "status": Database["public"]['Enums']["listing_status"],
 "submitted_at": string | null,
@@ -621,10 +629,17 @@ isOneToOne: false
 "contact_phone": string,
 "created_at": string,
 "description": string | null,
+"drinking_allowed": boolean,
+"electricity_billing": string,
+"electricity_rate": number | null,
 "furnishing": Database["public"]['Enums']["furnishing"],
+"gate_closing_time": string | null,
 "gender_preference": Database["public"]['Enums']["gender_preference"],
+"guest_policy": string,
+"guests_until": string | null,
 "house_rules": string | null,
 "id": string,
+"included_bills": (string)[],
 "is_demo": boolean,
 "is_featured": boolean,
 "latitude": number | null,
@@ -641,6 +656,7 @@ isOneToOne: false
 "rent_amount": number,
 "search_tsv": unknown,
 "security_deposit": number,
+"smoking_allowed": boolean,
 "state": string,
 "status": Database["public"]['Enums']["listing_status"],
 "submitted_at": string | null,
@@ -655,6 +671,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"request_city":
+{ Args: { "p_name": string,"p_state": string }; Returns: number
+                           },
 "search_properties":
 { Args: { "p_amenities"?: (string)[],"p_city"?: string,"p_furnishing"?: (Database["public"]['Enums']["furnishing"])[],"p_gender"?: Database["public"]['Enums']["gender_preference"],"p_limit"?: number,"p_max_rent"?: number,"p_min_rating"?: number,"p_min_rent"?: number,"p_offset"?: number,"p_q"?: string,"p_sort"?: string,"p_types"?: (Database["public"]['Enums']["property_type"])[] }; Returns: {
               "property_id": string,"total_count": number

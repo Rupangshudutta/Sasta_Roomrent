@@ -67,6 +67,26 @@ export const genderPreferenceLabels = {
   female: "Female only",
 } as const;
 
+/** Keys mirror the properties.electricity_billing / included_bills / guest_policy checks (0020). */
+export const electricityBillingLabels = {
+  included: "Included in rent",
+  metered: "Extra, as per meter",
+} as const;
+
+export const billLabels = {
+  water: "Water",
+  wifi: "Wi-Fi",
+  cooking_gas: "Cooking gas",
+  housekeeping: "Housekeeping",
+  food: "Food / meals",
+} as const;
+
+export const guestPolicyLabels = {
+  anytime: "Allowed anytime",
+  until: "Allowed until a set time",
+  not_allowed: "Not allowed",
+} as const;
+
 /** Rent buckets used by the home page pills and the search filters (INR per month). */
 export const rentBuckets = [
   { label: "Under ₹10,000", minRent: undefined, maxRent: 10000 },

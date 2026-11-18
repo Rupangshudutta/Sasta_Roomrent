@@ -490,3 +490,166 @@ export function Autocomplete({
     </div>
   );
 }
+
+type SearchableSelectProps = Omit<SelectProps, "placeholder"> & {
+  placeholder?: string;
+  /** Always listed after the matches, whatever is typed, e.g. "Other city" or "All cities". */
+  pinnedOptions?: readonly DropdownOption[];
+};
+
+/**
+ * `Select` for long lists: the control is a text box that filters the options as you
+ * type, but the form still receives one of the option values (a hidden input), never
+ * the typed text. Leaving the box without choosing restores the chosen option's label.
+ */
+export function SearchableSelect({
+  id,
+  label,
+  name,
+  options,
+  defaultValue,
+  placeholder,
+  pinnedOptions = [],
+  onValueChange,
+  required,
+  disabled,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
+  className,
+}: SearchableSelectProps) {
+  const all = [...options, ...pinnedOptions];
+  const initial = String(defaultValue ?? "");
+  const labelOf = (value: string) => all.find((o) => o.value === value)?.label ?? "";
+
+  const [value, setValue] = useState(initial);
+  const [query, setQuery] = useState(() => labelOf(initial));
+  const [typing, setTyping] = useState(false);
+  const [previousInitial, setPreviousInitial] = useState(initial);
+  if (initial !== previousInitial) {
+    setPreviousInitial(initial);
+    setValue(initial);
+    setQuery(labelOf(initial));
+  }
+
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const valueRef = useRef<HTMLInputElement>(null);
+  const textRef = useRef<HTMLInputElement>(null);
+  const menuListRef = useRef<HTMLUListElement>(null);
+  const menuId = `${useId()}-menu`;
+  const menu = useFloatingMenu(anchorRef, menuListRef);
+  const results = [...(typing ? filterOptions(options, query, 50) : options), ...pinnedOptions];
+
+  function choose(option: DropdownOption) {
+    if (valueRef.current) setInputValue(valueRef.current, option.value);
+    setQuery(option.label);
+    setTyping(false);
+    setActiveIndex(-1);
+    menu.hide();
+  }
+
+  function settle() {
+    setQuery(labelOf(value));
+    setTyping(false);
+    menu.hide();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape") {
+      if (menu.isOpen) event.preventDefault();
+      settle();
+      return;
+    }
+    if (event.key === "Tab") {
+      settle();
+      return;
+    }
+    if (event.key === "Enter") {
+      // Never submit the form with half-typed text; pick the highlighted or only match.
+      event.preventDefault();
+      const active = results[activeIndex] ?? (results.length === 1 ? results[0] : undefined);
+      if (active) choose(active);
+      return;
+    }
+    const next = moveIndex(event.key, activeIndex, results.length);
+    if (next !== null && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      if (!menu.isOpen) menu.show();
+      setActiveIndex(next);
+    }
+  }
+
+  return (
+    <div ref={anchorRef} className="relative w-full">
+      <input
+        ref={valueRef}
+        name={name}
+        value={value}
+        onChange={(event) => {
+          setValue(event.target.value);
+          onValueChange?.(event.target.value);
+        }}
+        onFocus={() => textRef.current?.focus()}
+        required={required}
+        disabled={disabled}
+        tabIndex={-1}
+        aria-hidden
+        autoComplete="off"
+        className="sr-only"
+      />
+      <input
+        ref={textRef}
+        id={id}
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={menu.isOpen}
+        aria-controls={menu.isOpen ? menuId : undefined}
+        aria-activedescendant={
+          menu.isOpen && activeIndex >= 0 ? optionId(menuId, activeIndex) : undefined
+        }
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
+        aria-required={required}
+        disabled={disabled}
+        autoComplete="off"
+        placeholder={placeholder ?? "Type to search"}
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setTyping(true);
+          setActiveIndex(0);
+          menu.show();
+        }}
+        onFocus={(event) => {
+          event.target.select();
+          menu.show();
+        }}
+        onClick={menu.show}
+        onBlur={settle}
+        onKeyDown={onKeyDown}
+        className={cn(controlClass, "pr-10", className)}
+      />
+      <ChevronDown
+        className={cn(
+          "text-muted pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 transition-transform",
+          { "rotate-180": menu.isOpen },
+        )}
+        aria-hidden
+      />
+      {menu.style ? (
+        <Menu
+          id={menuId}
+          label={label}
+          style={menu.style}
+          menuRef={menuListRef}
+          options={results}
+          activeIndex={activeIndex}
+          selectedValue={value}
+          onActiveChange={setActiveIndex}
+          onChoose={choose}
+        />
+      ) : null}
+    </div>
+  );
+}

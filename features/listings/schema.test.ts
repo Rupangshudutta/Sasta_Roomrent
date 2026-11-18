@@ -71,7 +71,7 @@ describe("listingFormSchema", () => {
 
   it("maps to the database row shape", () => {
     const parsed = listingFormSchema.parse(valid);
-    const row = toPropertyRow(parsed);
+    const row = toPropertyRow(parsed, 1);
     expect(row).toMatchObject({
       property_type: "pg",
       rent_amount: 9500,
@@ -79,7 +79,80 @@ describe("listingFormSchema", () => {
       contact_phone: "9876543210",
       alt_contact_phone: null,
       min_lease_months: 3,
+      electricity_billing: "included",
+      electricity_rate: null,
+      included_bills: [],
+      smoking_allowed: false,
+      gate_closing_time: null,
+      guest_policy: "anytime",
+      guests_until: null,
     });
+  });
+
+  it.each(["1e5", "+9500", "0x2710", "9,500", "-500"])("rejects rent written as %s", (rent) => {
+    expect(listingFormSchema.safeParse({ ...valid, rentAmount: rent }).success).toBe(false);
+  });
+
+  it("rejects exponent notation in room counts", () => {
+    expect(listingFormSchema.safeParse({ ...valid, totalRooms: "1e1" }).success).toBe(false);
+  });
+
+  it("maps bills and structured house rules", () => {
+    const parsed = listingFormSchema.parse({
+      ...valid,
+      electricityBilling: "metered",
+      electricityRate: "8.5",
+      includedBills: ["water", "wifi", "water"],
+      smokingAllowed: "no",
+      drinkingAllowed: "yes",
+      gateClosingTime: "22:30",
+      guestPolicy: "until",
+      guestsUntil: "21:00:00",
+    });
+    expect(toPropertyRow(parsed, 1)).toMatchObject({
+      electricity_billing: "metered",
+      electricity_rate: 8.5,
+      included_bills: ["water", "wifi"],
+      smoking_allowed: false,
+      drinking_allowed: true,
+      gate_closing_time: "22:30",
+      guest_policy: "until",
+      guests_until: "21:00",
+    });
+  });
+
+  it("drops the electricity rate when electricity is included and the guest time unless 'until'", () => {
+    const parsed = listingFormSchema.parse({
+      ...valid,
+      electricityBilling: "included",
+      electricityRate: "8",
+      guestPolicy: "anytime",
+      guestsUntil: "21:00",
+    });
+    expect(toPropertyRow(parsed, 1)).toMatchObject({ electricity_rate: null, guests_until: null });
+  });
+
+  it("requires a time when guests are allowed until a set time", () => {
+    const result = listingFormSchema.safeParse({ ...valid, guestPolicy: "until", guestsUntil: "" });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.error.issues.some((i) => i.path[0] === "guestsUntil")).toBe(true);
+  });
+
+  it("rejects unknown bill types", () => {
+    expect(listingFormSchema.safeParse({ ...valid, includedBills: ["netflix"] }).success).toBe(
+      false,
+    );
+  });
+
+  it("accepts 'other' city with a typed name and requires the name", () => {
+    expect(
+      listingFormSchema.safeParse({ ...valid, cityId: "other", otherCity: "Mysuru" }).success,
+    ).toBe(true);
+    const missing = listingFormSchema.safeParse({ ...valid, cityId: "other", otherCity: "" });
+    expect(missing.success).toBe(false);
+    if (missing.success) return;
+    expect(missing.error.issues.some((i) => i.path[0] === "otherCity")).toBe(true);
   });
 });
 

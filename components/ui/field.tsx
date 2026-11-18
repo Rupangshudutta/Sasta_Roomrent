@@ -1,9 +1,15 @@
-import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import type {
+  ClipboardEvent,
+  InputHTMLAttributes,
+  KeyboardEvent,
+  ReactNode,
+  TextareaHTMLAttributes,
+} from "react";
 
 import { cn } from "@/lib/utils/cn";
 
 import { controlClass } from "./control-class";
-import { Select } from "./dropdown";
+import { SearchableSelect, Select } from "./dropdown";
 import type { DropdownOption } from "./dropdown-options";
 
 export { controlClass };
@@ -64,6 +70,23 @@ export function describedBy(id: string, errors?: string[], hint?: string) {
   return undefined;
 }
 
+/**
+ * `<input type="number">` accepts "e", "+" and "-" because they are valid in
+ * scientific notation, so "1e5" can be typed. Our amounts and counts are plain
+ * non-negative numbers, so block those keys and non-numeric pastes. The zod schemas
+ * reject such values too; this only stops them being typed.
+ */
+const blockedNumberKeys = new Set(["e", "E", "+", "-"]);
+
+export const numberInputGuards = {
+  onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (blockedNumberKeys.has(event.key)) event.preventDefault();
+  },
+  onPaste(event: ClipboardEvent<HTMLInputElement>) {
+    if (!/^\s*\d*(\.\d*)?\s*$/.test(event.clipboardData.getData("text"))) event.preventDefault();
+  },
+};
+
 type InputFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> &
   Omit<FieldShellProps, "children">;
 
@@ -93,6 +116,18 @@ export function InputField({
         aria-describedby={describedBy(id, errors, hint)}
         className={controlClass}
         {...props}
+        {...(props.type === "number"
+          ? {
+              onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+                numberInputGuards.onKeyDown(event);
+                props.onKeyDown?.(event);
+              },
+              onPaste: (event: ClipboardEvent<HTMLInputElement>) => {
+                numberInputGuards.onPaste(event);
+                props.onPaste?.(event);
+              },
+            }
+          : {})}
       />
     </FieldShell>
   );
@@ -104,6 +139,10 @@ type SelectFieldProps = Omit<FieldShellProps, "children"> & {
   defaultValue?: string | number | null;
   placeholder?: string;
   disabled?: boolean;
+  onValueChange?: (value: string) => void;
+  /** Type-to-filter control for long lists; `pinnedOptions` stay listed whatever is typed. */
+  searchable?: boolean;
+  pinnedOptions?: readonly DropdownOption[];
 };
 
 export function SelectField({
@@ -118,7 +157,23 @@ export function SelectField({
   defaultValue,
   placeholder,
   disabled,
+  onValueChange,
+  searchable,
+  pinnedOptions,
 }: SelectFieldProps) {
+  const shared = {
+    id,
+    label,
+    name: name ?? id,
+    options,
+    defaultValue,
+    placeholder,
+    required,
+    disabled,
+    onValueChange,
+    "aria-invalid": errors?.length ? true : undefined,
+    "aria-describedby": describedBy(id, errors, hint),
+  };
   return (
     <FieldShell
       id={id}
@@ -128,18 +183,11 @@ export function SelectField({
       required={required}
       className={className}
     >
-      <Select
-        id={id}
-        label={label}
-        name={name ?? id}
-        options={options}
-        defaultValue={defaultValue}
-        placeholder={placeholder}
-        required={required}
-        disabled={disabled}
-        aria-invalid={errors?.length ? true : undefined}
-        aria-describedby={describedBy(id, errors, hint)}
-      />
+      {searchable ? (
+        <SearchableSelect {...shared} pinnedOptions={pinnedOptions} />
+      ) : (
+        <Select {...shared} />
+      )}
     </FieldShell>
   );
 }

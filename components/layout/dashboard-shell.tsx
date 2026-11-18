@@ -8,6 +8,8 @@ import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import type { CurrentUser } from "@/lib/auth/session";
 import { dashboardNav } from "@/lib/config/dashboard-nav";
 
+import { DashboardNavLink } from "./dashboard-nav-link";
+
 /**
  * Shared frame for the tenant, owner and admin areas: brand bar with the
  * notification bell, role navigation, and sign-out. Navigation comes from
@@ -79,13 +81,12 @@ export async function DashboardShell({ user, area, children }: DashboardShellPro
           <ul className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible">
             {nav.items.map(({ href, label, Icon }) => (
               <li key={href} className="shrink-0">
-                <Link
+                <DashboardNavLink
                   href={href}
-                  className="rounded-card-sm text-ink hover:bg-surface flex items-center gap-3 px-3 py-2.5 text-sm font-medium whitespace-nowrap"
-                >
-                  <Icon className="text-muted h-4 w-4" aria-hidden />
-                  {label}
-                </Link>
+                  label={label}
+                  icon={<Icon className="h-4 w-4" aria-hidden />}
+                  siblings={nav.items.map((item) => item.href)}
+                />
               </li>
             ))}
           </ul>

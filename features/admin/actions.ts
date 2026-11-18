@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
 import { fail, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -12,6 +12,7 @@ import {
   listingRejectedEmail,
 } from "@/lib/email/templates";
 import { mapDatabaseError } from "@/lib/supabase/errors";
+import { PUBLIC_DATA_TAG } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 
 import { rejectListingSchema, userActiveSchema, userRoleSchema } from "./schema";
@@ -68,6 +69,9 @@ export async function approveListingAction(listingId: string): Promise<ActionRes
     return fail(mapped.code, mapped.message);
   }
   revalidateModeration(listingId);
+  // Approval can activate an owner-added city (migration 0020); refresh the cached
+  // city lists so it shows up in search filters and pickers straight away.
+  updateTag(PUBLIC_DATA_TAG);
 
   const contact = await ownerContact(listingId);
   if (contact.email) {

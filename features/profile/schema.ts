@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { properCaseName } from "@/lib/utils/format";
+
 import { indianPhoneSchema, passwordSchema } from "@/features/auth/schema";
 
 const nameSchema = z
@@ -7,7 +9,8 @@ const nameSchema = z
   .trim()
   .min(1, "Required")
   .max(100, "Too long")
-  .regex(/^[A-Za-z][A-Za-z\s.'-]*$/, "Use letters only");
+  .regex(/^[A-Za-z][A-Za-z\s.'-]*$/, "Use letters only")
+  .transform(properCaseName);
 
 export const profileSchema = z.object({
   firstName: nameSchema,

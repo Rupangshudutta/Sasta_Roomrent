@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCountPlus, formatInr, formatInrShort } from "./format";
+import { formatCountPlus, formatInr, formatInrShort, properCaseName } from "./format";
 
 describe("formatInr", () => {
   it("uses Indian grouping and no paise", () => {
@@ -27,5 +27,14 @@ describe("formatCountPlus", () => {
     expect(formatCountPlus(3)).toBe("3");
     expect(formatCountPlus(27)).toBe("20+");
     expect(formatCountPlus(2534)).toBe("2,530+");
+  });
+});
+
+describe("properCaseName", () => {
+  it("fixes all-lower and all-upper names and keeps mixed case", () => {
+    expect(properCaseName("rupangshu")).toBe("Rupangshu");
+    expect(properCaseName("D'SOUZA")).toBe("D'Souza");
+    expect(properCaseName("mary-jane")).toBe("Mary-Jane");
+    expect(properCaseName("McDonald")).toBe("McDonald");
   });
 });

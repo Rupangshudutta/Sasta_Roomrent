@@ -58,3 +58,14 @@ export function formatCountPlus(count: number): string {
   const rounded = Math.floor(count / 10) * 10;
   return `${rounded.toLocaleString("en-IN")}+`;
 }
+
+/**
+ * Proper-cases a name typed all in lower or upper case ("rupangshu" → "Rupangshu",
+ * "D'SOUZA" → "D'Souza"). Deliberate mixed case such as "McDonald" is kept.
+ */
+export function properCaseName(value: string): string {
+  if (value !== value.toLowerCase() && value !== value.toUpperCase()) return value;
+  return value
+    .toLowerCase()
+    .replace(/(^|[\s.'-])([a-z])/g, (_, sep: string, ch: string) => sep + ch.toUpperCase());
+}

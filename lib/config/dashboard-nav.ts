@@ -1,6 +1,5 @@
 import type { Route } from "next";
 import {
-  Bell,
   Building2,
   CalendarCheck,
   CreditCard,
@@ -15,6 +14,10 @@ import {
 
 import type { UserRole } from "@/lib/auth/session";
 
+/**
+ * Notifications are reached from the bell in the shell header (it carries the
+ * unread count), so they are not repeated here.
+ */
 export type NavItem = { href: Route; label: string; Icon: LucideIcon };
 
 export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly NavItem[] }> = {
@@ -25,7 +28,6 @@ export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly
       { href: "/dashboard/bookings", label: "My requests", Icon: CalendarCheck },
       { href: "/dashboard/favorites", label: "Saved rooms", Icon: Heart },
       { href: "/dashboard/payments", label: "Payments", Icon: CreditCard },
-      { href: "/notifications", label: "Notifications", Icon: Bell },
       { href: "/dashboard/profile", label: "Profile", Icon: UserRound },
     ],
   },
@@ -36,7 +38,6 @@ export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly
       { href: "/owner/properties", label: "My listings", Icon: Building2 },
       { href: "/owner/properties/new", label: "Add listing", Icon: PlusCircle },
       { href: "/owner/bookings", label: "Booking requests", Icon: CalendarCheck },
-      { href: "/notifications", label: "Notifications", Icon: Bell },
       { href: "/owner/profile", label: "Profile", Icon: UserRound },
     ],
   },
@@ -48,7 +49,6 @@ export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly
       { href: "/admin/users", label: "Users", Icon: Users },
       { href: "/admin/messages", label: "Contact inbox", Icon: Inbox },
       { href: "/admin/payments", label: "Payments", Icon: CreditCard },
-      { href: "/notifications", label: "Notifications", Icon: Bell },
     ],
   },
 };

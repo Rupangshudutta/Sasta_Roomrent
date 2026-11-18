@@ -14,6 +14,11 @@ export const propertyTypeValues = ["pg", "shared_room", "single_room", "flat", "
 export const furnishingValues = ["furnished", "semi_furnished", "unfurnished"] as const;
 export const genderPreferenceValues = ["any", "male", "female"] as const;
 export const listingIntentValues = ["draft", "submit"] as const;
+export const electricityBillingValues = ["included", "metered"] as const;
+export const billValues = ["water", "wifi", "cooking_gas", "housekeeping", "food"] as const;
+export const guestPolicyValues = ["anytime", "until", "not_allowed"] as const;
+/** Sentinel the city picker sends when the owner types a city that is not listed. */
+export const OTHER_CITY = "other";
 
 const optionalText = (max: number) =>
   z
@@ -24,16 +29,57 @@ const optionalText = (max: number) =>
     .nullable()
     .optional();
 
+/**
+ * Plain digits only (optionally 2 decimals). `Number("1e5")` is 100000, so without
+ * this a crafted or pasted "1e5", "+5" or "0x10" would slip past z.coerce. Anything
+ * else becomes NaN, which the number schema rejects with the field's message.
+ */
+const digitsOnly = (allowDecimals: boolean) => (v: unknown) => {
+  if (typeof v !== "string") return v;
+  const trimmed = v.trim();
+  if (trimmed === "") return v;
+  return (allowDecimals ? /^\d+(\.\d{1,2})?$/ : /^\d+$/).test(trimmed) ? trimmed : Number.NaN;
+};
+
+const wholeNumber = (message: string) =>
+  z.preprocess(digitsOnly(false), z.coerce.number({ message }).int(message));
+
+const timeOfDay = z
+  .string()
+  .trim()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, "Pick a time")
+  .transform((v) => v.slice(0, 5));
+
+const optionalTime = z
+  .string()
+  .trim()
+  .transform((v) => (v.length === 0 ? null : v))
+  .nullable()
+  .optional()
+  .pipe(timeOfDay.nullable().optional());
+
+const yesNo = z
+  .enum(["yes", "no"])
+  .default("no")
+  .transform((v) => v === "yes");
+
+const checkboxList = <T extends string>(values: readonly [T, ...T[]]) =>
+  z
+    .preprocess((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]), z.array(z.enum(values)))
+    .transform((v) => Array.from(new Set(v)));
+
 const money = (label: string, min: number) =>
-  z.coerce
-    .number({ message: `${label} must be a number` })
-    .min(
-      min,
-      min > 0
-        ? `${label} must be at least ₹${min.toLocaleString("en-IN")}`
-        : `${label} cannot be negative`,
-    )
-    .max(10_000_000, `${label} looks too large`);
+  z.preprocess(digitsOnly(true), z.coerce.number({ message: `${label} must be a number` })).pipe(
+    z
+      .number()
+      .min(
+        min,
+        min > 0
+          ? `${label} must be at least ₹${min.toLocaleString("en-IN")}`
+          : `${label} cannot be negative`,
+      )
+      .max(10_000_000, `${label} looks too large`),
+  );
 
 const optionalMoney = (label: string) =>
   z.preprocess((v) => (v === "" || v === undefined || v === null ? 0 : v), money(label, 0));
@@ -64,22 +110,22 @@ export const listingFormSchema = z
       .trim()
       .min(2, "Enter the area or locality")
       .max(100, "Use at most 100 characters"),
-    cityId: z.coerce.number({ message: "Select a city" }).int().positive("Select a city"),
+    cityId: z.union([
+      z.literal(OTHER_CITY),
+      wholeNumber("Select a city").pipe(z.number().positive("Select a city")),
+    ]),
+    otherCity: optionalText(60),
     state: z.string().trim().min(2, "Enter the state").max(100, "Use at most 100 characters"),
     pincode: z
       .string()
       .trim()
       .regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit pincode"),
-    totalRooms: z.coerce
-      .number({ message: "Enter the number of rooms" })
-      .int()
-      .min(1, "At least 1 room")
-      .max(500, "At most 500 rooms"),
-    availableRooms: z.coerce
-      .number({ message: "Enter available rooms" })
-      .int()
-      .min(0, "Cannot be negative")
-      .max(500),
+    totalRooms: wholeNumber("Enter the number of rooms").pipe(
+      z.number().min(1, "At least 1 room").max(500, "At most 500 rooms"),
+    ),
+    availableRooms: wholeNumber("Enter available rooms").pipe(
+      z.number().min(0, "Cannot be negative").max(500, "At most 500 rooms"),
+    ),
     availableFrom: z
       .string()
       .trim()
@@ -87,12 +133,26 @@ export const listingFormSchema = z
       .nullable()
       .optional()
       .or(z.literal("").transform(() => null)),
-    minLeaseMonths: z.coerce
-      .number()
-      .int()
-      .min(1, "At least 1 month")
-      .max(24, "At most 24 months")
-      .default(1),
+    minLeaseMonths: z.preprocess(
+      (v) => (v === "" || v === undefined ? "1" : v),
+      wholeNumber("Enter the minimum stay in months").pipe(
+        z.number().min(1, "At least 1 month").max(24, "At most 24 months"),
+      ),
+    ),
+    electricityBilling: z.enum(electricityBillingValues).default("included"),
+    electricityRate: z.preprocess(
+      (v) => (v === "" || v === undefined || v === null ? null : v),
+      z
+        .preprocess(digitsOnly(true), z.coerce.number({ message: "Enter the rate per unit" }))
+        .pipe(z.number().min(0, "Cannot be negative").max(100, "At most ₹100 per unit"))
+        .nullable(),
+    ),
+    includedBills: checkboxList(billValues),
+    smokingAllowed: yesNo,
+    drinkingAllowed: yesNo,
+    gateClosingTime: optionalTime,
+    guestPolicy: z.enum(guestPolicyValues).default("anytime"),
+    guestsUntil: optionalTime,
     houseRules: optionalText(2000),
     contactPhone: indianPhoneSchema,
     altContactPhone: z
@@ -112,13 +172,27 @@ export const listingFormSchema = z
   .refine((v) => v.availableRooms <= v.totalRooms, {
     path: ["availableRooms"],
     message: "Available rooms cannot exceed total rooms",
+  })
+  .refine(
+    (v) => v.cityId !== OTHER_CITY || /^[A-Za-z][A-Za-z .'-]{1,59}$/.test(v.otherCity ?? ""),
+    {
+      path: ["otherCity"],
+      message: "Enter the city name (letters only)",
+    },
+  )
+  .refine((v) => v.guestPolicy !== "until" || Boolean(v.guestsUntil), {
+    path: ["guestsUntil"],
+    message: "Pick the time guests must leave by",
   });
 
 export type ListingFormInput = z.input<typeof listingFormSchema>;
 export type ListingFormValues = z.output<typeof listingFormSchema>;
 
-/** Maps validated form values to the properties table shape (snake_case). */
-export function toPropertyRow(values: ListingFormValues) {
+/**
+ * Maps validated form values to the properties table shape (snake_case).
+ * `cityId` must already be resolved to a real id (see resolveCityId in owner-actions).
+ */
+export function toPropertyRow(values: ListingFormValues, cityId: number) {
   return {
     title: values.title,
     description: values.description ?? null,
@@ -131,13 +205,21 @@ export function toPropertyRow(values: ListingFormValues) {
     address_line1: values.addressLine1,
     address_line2: values.addressLine2 ?? null,
     locality: values.locality,
-    city_id: values.cityId,
+    city_id: cityId,
     state: values.state,
     pincode: values.pincode,
     total_rooms: values.totalRooms,
     available_rooms: values.availableRooms,
     available_from: values.availableFrom ?? null,
     min_lease_months: values.minLeaseMonths,
+    electricity_billing: values.electricityBilling,
+    electricity_rate: values.electricityBilling === "metered" ? values.electricityRate : null,
+    included_bills: values.includedBills,
+    smoking_allowed: values.smokingAllowed,
+    drinking_allowed: values.drinkingAllowed,
+    gate_closing_time: values.gateClosingTime ?? null,
+    guest_policy: values.guestPolicy,
+    guests_until: values.guestPolicy === "until" ? (values.guestsUntil ?? null) : null,
     house_rules: values.houseRules ?? null,
     contact_phone: values.contactPhone,
     alt_contact_phone: values.altContactPhone ?? null,

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { fail, formDataToObject, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
 import { getCurrentUser } from "@/lib/auth/session";
+import { checkRateLimit, rateLimitedMessage, rateLimitRules } from "@/lib/security/rate-limit";
 import { mapDatabaseError } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 import { PROPERTY_PHOTOS_BUCKET } from "@/lib/supabase/storage";
@@ -12,8 +13,10 @@ import { PROPERTY_PHOTOS_BUCKET } from "@/lib/supabase/storage";
 import { getOwnerListingById } from "./owner-queries";
 import {
   listingFormSchema,
+  OTHER_CITY,
   registerPhotoSchema,
   toPropertyRow,
+  type ListingFormValues,
   type RegisterPhotoInput,
 } from "./schema";
 
@@ -68,6 +71,42 @@ async function replaceAmenities(propertyId: string, slugs: string[]) {
   return insertError;
 }
 
+/**
+ * A listed city passes through; "Other" asks the database for the typed city.
+ * request_city() reuses an existing city of that name or adds it hidden; it goes
+ * live when a listing in it is approved (migration 0020).
+ */
+async function resolveCityId(
+  values: ListingFormValues,
+  userId: string,
+): Promise<{ cityId: number; error: null } | { cityId: null; error: ListingSaveResult }> {
+  if (values.cityId !== OTHER_CITY) return { cityId: values.cityId, error: null };
+  if (!(await checkRateLimit(rateLimitRules.otherCity, userId))) {
+    return { cityId: null, error: fail("rate_limited", rateLimitedMessage) };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("request_city", {
+    p_name: values.otherCity ?? "",
+    p_state: values.state,
+  });
+  if (error || data === null) {
+    if (error?.code === "22023") {
+      return {
+        cityId: null,
+        error: fail("validation", "Check the city name.", {
+          otherCity: ["Enter the city name (letters only)"],
+        }),
+      };
+    }
+    const mapped = mapDatabaseError(
+      error ?? { code: "unknown", message: "", details: "", hint: "", name: "" },
+      "listings.requestCity",
+    );
+    return { cityId: null, error: fail(mapped.code, mapped.message) };
+  }
+  return { cityId: data, error: null };
+}
+
 function revalidateListing(id: string) {
   revalidatePath("/owner");
   revalidatePath("/owner/properties");
@@ -84,16 +123,27 @@ export async function createListingAction(
 ): Promise<ListingSaveResult> {
   const { user, error: authError } = await requireOwner();
   if (!user) return authError;
+  // Admins may edit listings but RLS lets only owners create them. Stop here with a
+  // clear message, before an "Other" city would be added for a listing that cannot
+  // be saved.
+  if (user.role !== "owner") {
+    return fail(
+      "forbidden",
+      "Only owner accounts can add listings. Sign in with your owner account to add one.",
+    );
+  }
 
   const parsed = listingFormSchema.safeParse(formDataToObject(formData));
   if (!parsed.success) return fromZodError(parsed.error);
   const values = parsed.data;
+  const city = await resolveCityId(values, user.id);
+  if (city.error) return city.error;
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("properties")
     .insert({
-      ...toPropertyRow(values),
+      ...toPropertyRow(values, city.cityId),
       owner_id: user.id,
       status: values.intent === "submit" ? "pending" : "draft",
     })
@@ -135,6 +185,8 @@ export async function updateListingAction(
 
   const existing = await getOwnerListingById(listingId);
   if (!existing) return fail("not_found", "This listing was not found.");
+  const city = await resolveCityId(values, user.id);
+  if (city.error) return city.error;
 
   const nextStatus =
     values.intent === "submit" && ["draft", "rejected", "inactive"].includes(existing.status)
@@ -144,7 +196,7 @@ export async function updateListingAction(
   const supabase = await createClient();
   const { error } = await supabase
     .from("properties")
-    .update({ ...toPropertyRow(values), status: nextStatus })
+    .update({ ...toPropertyRow(values, city.cityId), status: nextStatus })
     .eq("id", listingId);
 
   if (error) {

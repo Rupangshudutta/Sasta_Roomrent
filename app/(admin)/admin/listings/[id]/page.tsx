@@ -16,6 +16,7 @@ import {
   listingStatusMeta,
 } from "@/features/listings/components/listing-status-badge";
 import { AmenityIcon } from "@/components/listings/amenity-icon";
+import { BillsAndRules } from "@/features/listings/components/bills-and-rules";
 import { furnishingLabels, genderPreferenceLabels, propertyTypeLabels } from "@/lib/config/site";
 import { propertyPhotoUrl } from "@/lib/supabase/storage";
 import { formatDate, formatDateTime, formatInr } from "@/lib/utils/format";
@@ -163,14 +164,7 @@ export default async function AdminListingDetailPage({
                   <p className="mt-1 whitespace-pre-wrap">{listing.description}</p>
                 </div>
               ) : null}
-              {listing.house_rules ? (
-                <div>
-                  <p className="text-muted text-xs font-medium tracking-wide uppercase">
-                    House rules
-                  </p>
-                  <p className="mt-1 whitespace-pre-wrap">{listing.house_rules}</p>
-                </div>
-              ) : null}
+              <BillsAndRules listing={listing} />
               <div>
                 <p className="text-muted text-xs font-medium tracking-wide uppercase">Amenities</p>
                 {listing.amenities.length === 0 ? (

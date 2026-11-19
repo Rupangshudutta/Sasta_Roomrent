@@ -1,8 +1,9 @@
 name: Database migrate
 
 # Applies supabase/migrations to the Supabase project's database.
-# Runs automatically when a migration lands on the integration or production
-# branch, and can be run by hand. Requires the repository secret:
+# Manual only (Actions -> Database migrate -> Run workflow): migrations are
+# applied deliberately, by hand or with this workflow, rather than on every
+# merge. Requires the repository secret:
 #   SUPABASE_DB_PASSWORD   (project database password)
 # Optional repository variables: SUPABASE_PROJECT_REF, SUPABASE_DB_POOLER_HOST
 # (Dashboard -> Connect -> Session pooler).
@@ -14,11 +15,6 @@ name: Database migrate
 # direct db.<ref>.supabase.co host.
 
 on:
-  push:
-    branches: [Rupangshu-Dev, main]
-    paths:
-      - "supabase/migrations/**"
-      - "supabase/seed.sql"
   workflow_dispatch:
     inputs:
       include_seed:

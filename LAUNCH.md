@@ -44,6 +44,9 @@ Secrets are never written here or in chat: they go straight into GitHub and Netl
    accepts both that and the default link format.
 2. **Migrations**: add the `SUPABASE_DB_PASSWORD` secret above, then run the `db-migrate` workflow
    (Actions → Database migrate → Run workflow). It applies `supabase/migrations/*` and the seed.
+   The workflow is manual only: merging a migration does not apply it. Run the workflow (or apply
+   the file by hand and record it in `supabase_migrations.schema_migrations`) before or right after
+   merging code that needs it.
 3. **Admin account**: register normally with the admin's email, then run
    `scripts/db/promote-admin.sh <email>` against the production database (needs the DB password locally).
    Sign-up can never choose the admin role.
@@ -68,7 +71,7 @@ Secrets are never written here or in chat: they go straight into GitHub and Netl
 
 ### Current state of the live database (2026-10-02)
 
-- Migrations 0001-0018 applied and recorded in `supabase_migrations.schema_migrations`, so
+- Migrations 0001-0020 applied and recorded in `supabase_migrations.schema_migrations`, so
   `db-migrate.yml` will only apply newer files.
 - Admin account: `admin@sastaroomrent.netlify.app` (password handed over privately; change it
   after first sign-in from the admin profile). This mailbox does not receive mail, so add your

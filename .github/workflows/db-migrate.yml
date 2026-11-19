@@ -1,11 +1,17 @@
 name: Database migrate
 
-# Applies supabase/migrations to the linked Supabase project.
+# Applies supabase/migrations to the Supabase project's database.
 # Runs automatically when a migration lands on the integration or production
-# branch, and can be run by hand. Requires repository secrets:
-#   SUPABASE_ACCESS_TOKEN  (supabase.com -> Account -> Access Tokens)
+# branch, and can be run by hand. Requires the repository secret:
 #   SUPABASE_DB_PASSWORD   (project database password)
-# and the repository variable SUPABASE_PROJECT_REF.
+# Optional repository variables: SUPABASE_PROJECT_REF, SUPABASE_DB_POOLER_HOST
+# (Dashboard -> Connect -> Session pooler).
+#
+# It connects straight to Postgres with --db-url instead of `supabase link`:
+# link calls the Management API and needs a personal access token with project
+# admin permissions, while applying migrations only needs the database. The
+# session pooler is used because GitHub runners have no IPv6 route to the
+# direct db.<ref>.supabase.co host.
 
 on:
   push:
@@ -29,9 +35,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: production-db
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'zwnfcvpqxdnvdqrdihed' }}
+      DB_POOLER_HOST: ${{ vars.SUPABASE_DB_POOLER_HOST || 'aws-0-ap-northeast-1.pooler.supabase.com' }}
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
@@ -40,14 +46,18 @@ jobs:
           # GitHub API for the newest release, which fails when the shared runner
           # IP is rate-limited, and could pull in a breaking CLI major.
           version: 2.119.0
-      - name: Verify secrets are present
+      - name: Verify the secret is present
+        run: test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD secret missing"; exit 1; }
+      - name: Build the database URL
+        # The password is URL-encoded (it may contain @ : / #) and the encoded form
+        # is masked too, since GitHub only masks the raw secret value.
         run: |
-          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::SUPABASE_ACCESS_TOKEN secret missing"; exit 1; }
-          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD secret missing"; exit 1; }
-      - run: supabase link --project-ref "$PROJECT_REF"
+          password=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')
+          echo "::add-mask::$password"
+          echo "DB_URL=postgresql://postgres.${PROJECT_REF}:${password}@${DB_POOLER_HOST}:5432/postgres?sslmode=require" >> "$GITHUB_ENV"
       - name: Show pending migrations
-        run: supabase migration list
-      - run: supabase db push
+        run: supabase migration list --db-url "$DB_URL"
+      - run: supabase db push --db-url "$DB_URL"
       - name: Seed reference data
         if: ${{ inputs.include_seed }}
-        run: supabase db push --include-seed
+        run: supabase db push --db-url "$DB_URL" --include-seed

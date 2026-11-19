@@ -19,7 +19,6 @@ export function ContactForm() {
     return (
       <Alert tone="success" title="Message sent successfully!">
         We&apos;ll contact you soon.
-        {state.data.reference > 0 ? ` Your reference number is #${state.data.reference}.` : ""}
       </Alert>
     );
   }

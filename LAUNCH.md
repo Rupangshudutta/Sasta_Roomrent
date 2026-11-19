@@ -26,6 +26,9 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
   `process.env` while serving and by the Cron Trigger. `/api/health` and `worker.ts` read
   `NEXT_PUBLIC_SUPABASE_*` at runtime too, so add them here as well. Use type Secret for everything
   (never `vars` in `wrangler.jsonc`); `keep_vars: true` also preserves plain-text ones across deploys.
+  The dashboard only accepts them once code is deployed. Set on 2026-11-19 for Production: the three
+  `NEXT_PUBLIC_SITE_URL` / `NEXT_PUBLIC_SUPABASE_*` values (health `ok`). The server secrets below are
+  still to add.
 
 | Variable                                 | CF build | CF runtime secret | GitHub Actions                     | Purpose                                                                                |
 | ---------------------------------------- | -------- | ----------------- | ---------------------------------- | -------------------------------------------------------------------------------------- |
@@ -51,13 +54,15 @@ Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, st
 
 ## 2. One-time setup checklist
 
-1. **Supabase Auth → URL configuration**: Site URL = the production origin (`WORKER_URL` or the custom
-   domain; `https://sastaroomrent.netlify.app` until cut-over). Redirect URLs: `WORKER_URL/auth/confirm`,
-   `WORKER_URL/auth/callback`, `https://*-sasta-roomrent.rupangshudutta.workers.dev/auth/**` (Workers
-   preview URLs) and, once a domain is attached, `https://<custom-domain>/auth/confirm` and
-   `https://<custom-domain>/auth/callback`. Keep the legacy Netlify ones
-   (`https://sastaroomrent.netlify.app/auth/confirm`, `https://sastaroomrent.netlify.app/auth/callback`,
-   `https://*--sastaroomrent.netlify.app/auth/**`) until the Netlify site is deleted.
+1. **Supabase Auth → URL configuration**: Site URL = the production origin; it is still
+   `https://sastaroomrent.netlify.app`, so switch it to `WORKER_URL` (or the custom domain) at cut-over.
+   Redirect URLs (state on 2026-11-19): only `https://sasta-roomrent.rupangshudutta.workers.dev/auth/**`.
+   The app sends sign-up links to `NEXT_PUBLIC_SITE_URL/auth/confirm` and reset links to
+   `…/auth/confirm?next=/reset-password`. Supabase accepts a redirect whose host equals the Site URL's host
+   without any entry, and otherwise matches the allow list against the full URL, query string included;
+   `/auth/**` covers both forms. Netlify has never needed an entry because it is the Site URL. Add
+   `https://<custom-domain>/auth/**` once a domain is attached. PR previews inline the production
+   `NEXT_PUBLIC_SITE_URL`, so their auth links land on production and need no entry.
    **Turn email confirmation off (product decision, 2026-10-24)**: Authentication → Sign In / Providers →
    Email → turn off "Confirm email". Sign-up then returns a session and `registerAction` sends the
    user straight to their dashboard; no email is sent. Trade-off: an address is never proven to belong
@@ -124,9 +129,10 @@ Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, st
    certificate. Then update `NEXT_PUBLIC_SITE_URL` (build and runtime), the Supabase Auth URLs (step 1),
    the Razorpay webhook (step 4) and the GitHub variable `SITE_URL`. The Netlify-era cache-bypass page
    rules are not needed: the worker is the origin and dynamic routes send `private, no-store`.
-9. **Netlify cut-over** (operator decision): once the Worker serves production and smoke is green, delete
-   the Netlify site yourself, then remove `netlify.toml` and `netlify/` from the repo and the Netlify
-   redirect URLs from Supabase.
+9. **Netlify cut-over** (operator decision): the Worker has served production since 2026-11-19 (smoke
+   checks green). Add the server secrets (section 1) and switch the Supabase Site URL to the Worker
+   (step 1) first, since password-reset links fall back to the Site URL. Then delete the Netlify site
+   yourself and remove `netlify.toml` and `netlify/` from the repo.
 
 ### Current state of the live database (2026-10-02)
 

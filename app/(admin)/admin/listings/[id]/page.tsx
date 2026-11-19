@@ -20,6 +20,7 @@ import { BillsAndRules } from "@/features/listings/components/bills-and-rules";
 import { furnishingLabels, genderPreferenceLabels, propertyTypeLabels } from "@/lib/config/site";
 import { propertyPhotoUrl } from "@/lib/supabase/storage";
 import { formatDate, formatDateTime, formatInr } from "@/lib/utils/format";
+import type { Json } from "@/types/database.types";
 
 export const metadata: Metadata = { title: "Review listing" };
 
@@ -202,7 +203,7 @@ export default async function AdminListingDetailPage({
                 </Alert>
               ) : null}
               {canApprove ? (
-                <ActionButton action={() => approveListingAction(listing.id)} fullWidth>
+                <ActionButton action={approveListingAction.bind(null, listing.id)} fullWidth>
                   <CheckCircle2 className="h-4 w-4" aria-hidden /> Approve and publish
                 </ActionButton>
               ) : null}
@@ -211,7 +212,7 @@ export default async function AdminListingDetailPage({
                 <ActionButton
                   variant="outline"
                   fullWidth
-                  action={() => setFeaturedAction(listing.id, !listing.is_featured)}
+                  action={setFeaturedAction.bind(null, listing.id, !listing.is_featured)}
                 >
                   {listing.is_featured ? (
                     <>
@@ -269,7 +270,7 @@ export default async function AdminListingDetailPage({
                 <ul className="divide-border/60 divide-y text-sm">
                   {history.map((entry) => (
                     <li key={entry.id} className="px-6 py-3">
-                      <p className="font-medium">{entry.action}</p>
+                      <p className="font-medium">{moderationLabel(entry.action, entry.details)}</p>
                       <p className="text-muted text-xs">
                         {entry.actor
                           ? `${entry.actor.first_name} ${entry.actor.last_name}`
@@ -292,6 +293,24 @@ export default async function AdminListingDetailPage({
       </div>
     </section>
   );
+}
+
+/**
+ * Readable moderation history. `set_listing_featured` logs both directions as
+ * `listing.feature`, so the stored `featured` flag tells them apart. Unknown
+ * actions fall back to their audit code.
+ */
+function moderationLabel(action: string, details: Json) {
+  if (action === "listing.approve") return "Approved and published";
+  if (action === "listing.reject") return "Rejected";
+  if (action === "listing.feature") {
+    const featured =
+      typeof details === "object" && details !== null && !Array.isArray(details)
+        ? details.featured
+        : undefined;
+    return featured === false ? "Removed from featured" : "Featured on home page";
+  }
+  return action;
 }
 
 function Row({ label, value }: { label: string; value: string }) {

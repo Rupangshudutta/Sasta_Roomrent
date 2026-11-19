@@ -88,12 +88,17 @@ Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, st
    Smart Placement, so Cloudflare runs the worker near the database when that is faster than running it
    near the visitor. Check Workers → sasta-roomrent → Metrics → Placement after a day of traffic.
 7. **Cloudflare Worker** (`sasta-roomrent`, Workers Builds connected to this repo):
-   - Settings → Build works as configured today: build command empty, deploy command
-     `npx wrangler deploy` (production) / `npx wrangler preview` (PR branches, Workers Previews beta),
-     root `/`. Wrangler runs `build.command` from `wrangler.jsonc`
-     (`scripts/cf/workers-ci-build.mjs`), which runs `npm run build` inside Workers Builds. Setting the
-     dashboard build command to `npm run build` also works, and the script then skips. Production
-     branch: `Rupangshu-Dev` (later `main`, section 3).
+   - Settings → Builds → **Production** (branch `Rupangshu-Dev`, later `main`, section 3): build command
+     **`npm run build`** (required), deploy command `npx wrangler deploy`, root `/` (set 2026-11-19).
+     In an OpenNext project `wrangler deploy` hands over to `opennextjs-cloudflare deploy`, which only
+     deploys an existing `.open-next/` build and exits with "did you run the build command?" otherwise.
+     With an empty build command Wrangler can't build first, and on a branch without `wrangler.jsonc`
+     Wrangler auto-configures the project with a self-binding named after `package.json` (`sasta-room`),
+     which fails with error 10143.
+   - **Previews Base** (PR branches): deploy command `npx wrangler preview` (Workers Previews beta). It
+     does not hand over to OpenNext, so the build command may stay empty: Wrangler runs `build.command`
+     from `wrangler.jsonc` (`scripts/cf/workers-ci-build.mjs`), which runs `npm run build` inside Workers
+     Builds when nothing has built yet, and skips when a dashboard build command already did.
    - Add the build variables and runtime secrets from section 1, then retry the latest build.
    - Config lives in the repo: `wrangler.jsonc` (bindings `ASSETS`, `IMAGES` for `next/image`,
      `WORKER_SELF_REFERENCE`; Smart Placement; observability), `open-next.config.ts` and `worker.ts`.

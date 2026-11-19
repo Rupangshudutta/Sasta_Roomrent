@@ -36,8 +36,9 @@
   "observability": {
     "enabled": true,
   },
-  // Builds .open-next/ inside Workers Builds when its dashboard build command is empty
-  // (no-op locally and when already built); see the script.
+  // Builds .open-next/ inside Workers Builds when nothing has built yet (PR previews, whose build
+  // command is empty). No-op locally and when already built. Production still needs the dashboard
+  // build command `npm run build`; see the script and LAUNCH.md.
   "build": {
     "command": "node scripts/cf/workers-ci-build.mjs",
   },

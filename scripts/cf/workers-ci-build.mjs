@@ -1,10 +1,12 @@
 // Wrangler custom build (`build.command` in wrangler.jsonc). Wrangler runs it before
 // `deploy`, `versions upload` and `preview`.
 //
-// Why: the Workers Builds project for this repo has no build command, and runs
-// `npx wrangler preview` on PR branches, so nothing would produce `.open-next/` and
-// `worker.ts` could not resolve `./.open-next/worker.js`. Building here makes the
-// connected Worker work whatever its dashboard build command is.
+// Why: Workers Builds runs `npx wrangler preview` on PR branches with an empty build command
+// (Previews Base), so nothing would produce `.open-next/` and `worker.ts` could not resolve
+// `./.open-next/worker.js`. Building here covers `wrangler preview` and `versions upload`.
+// It cannot cover production's `wrangler deploy`: in an OpenNext project that hands over to
+// `opennextjs-cloudflare deploy` before any custom build runs, and that command needs an
+// existing build. So production keeps the dashboard build command `npm run build` (LAUNCH.md).
 //
 // It only builds inside Workers Builds (WORKERS_CI=1) and only when the output is missing.
 // So a dashboard build command of `npm run build` is not repeated, and a local

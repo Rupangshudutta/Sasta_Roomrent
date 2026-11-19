@@ -38,7 +38,6 @@ The full plan lives in the approved rebuild plan; the hand-written prototype we 
   repeated in `public/_headers` for static assets; a unit test keeps them identical.
 - Secrets go in the Worker's dashboard secrets, never in `wrangler.jsonc` `vars`. Keep the gzipped
   Worker under 3 MiB (Free plan); `npx wrangler deploy --dry-run` after a build prints the size.
-- `netlify.toml` / `netlify/` remain only until the Cloudflare cut-over is confirmed; then delete them.
 
 ## Layout
 

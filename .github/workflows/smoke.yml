@@ -6,9 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       base_url:
-        # Set the repository variable SITE_URL to the Worker URL (or custom domain) at cut-over.
+        # Scheduled runs use the repository variable SITE_URL (the Worker URL, or the custom
+        # domain once attached).
         description: Site to probe
-        default: https://sastaroomrent.netlify.app
+        default: https://sasta-roomrent.rupangshudutta.workers.dev
         required: true
   schedule:
     - cron: "17 */6 * * *"
@@ -18,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      BASE_URL: ${{ inputs.base_url || vars.SITE_URL || 'https://sastaroomrent.netlify.app' }}
+      BASE_URL: ${{ inputs.base_url || vars.SITE_URL || 'https://sasta-roomrent.rupangshudutta.workers.dev' }}
     steps:
       - name: Health
         run: |

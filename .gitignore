@@ -26,7 +26,6 @@ next-env.d.ts
 .DS_Store
 *.pem
 *.log
-.netlify
 
 # cloudflare / opennext build output and local secrets
 .open-next

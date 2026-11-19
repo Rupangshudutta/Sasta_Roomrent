@@ -58,7 +58,7 @@ export default async function PrivacyPage() {
             Tenants see an owner&apos;s phone and email only after the owner accepts their request.
           </li>
           <li>
-            Our processors: Supabase (database, authentication, file storage), Netlify (hosting),
+            Our processors: Supabase (database, authentication, file storage), Cloudflare (hosting),
             Razorpay (payments), Resend (email). Each processes data only on our instructions.
           </li>
           <li>We do not sell personal data.</li>

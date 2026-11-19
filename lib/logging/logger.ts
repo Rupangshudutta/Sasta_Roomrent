@@ -1,5 +1,5 @@
 /**
- * Structured server logging. One JSON object per line so Netlify's function logs
+ * Structured server logging. One JSON object per line so Cloudflare Workers Logs
  * (and any future log drain) can filter on `event` and `level` instead of
  * regex-matching prose. Values are never secrets: callers pass codes and ids.
  *
@@ -13,7 +13,7 @@ type Fields = Record<string, string | number | boolean | null | undefined>;
 function emit(level: Level, event: string, fields: Fields = {}): void {
   const line = JSON.stringify({ level, event, time: new Date().toISOString(), ...fields });
   // console.log is banned by lint; info goes through warn's stream deliberately so
-  // Netlify shows it without needing a debug flag.
+  // log viewers show it without needing a debug level.
   if (level === "error") console.error(line);
   else console.warn(line);
 }

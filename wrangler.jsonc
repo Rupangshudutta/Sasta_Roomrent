@@ -27,7 +27,7 @@
   // Run the worker near the database (Supabase, Tokyo) instead of near each visitor when that
   // is faster overall; every page does several queries.
   "placement": { "mode": "smart" },
-  // Replaces netlify/functions/keep-database-awake.mts (Netlify "@daily" = 00:00 UTC).
+  // Daily Supabase keep-alive: `scheduled()` in worker.ts, 00:00 UTC.
   "triggers": {
     "crons": ["0 0 * * *"],
   },

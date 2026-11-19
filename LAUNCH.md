@@ -127,10 +127,9 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
    the Razorpay webhook (step 4) and the GitHub variable `SITE_URL`. No cache-bypass rules
    are needed: the worker is the origin and dynamic routes send `private, no-store`.
 9. **Netlify (previous host)**: retired on 2026-11-19. `netlify.toml` and `netlify/` are gone, the
-   Supabase Site URL points at the Worker (step 1) and scheduled smoke runs target `SITE_URL`. Delete the
-   Netlify project `sastaroomrent` (Netlify → Project configuration → General → Danger zone) if it still
-   exists: its five variables were public values or flags that already exist on the Worker, so nothing
-   needs copying.
+   Supabase Site URL points at the Worker (step 1) and scheduled smoke runs target `SITE_URL`. The Netlify
+   project `sastaroomrent` was deleted the same day, so `sastaroomrent.netlify.app` now returns 404. Its
+   five variables were public values or flags that already existed on the Worker, and it had no forms.
 
 ### Current state of the live database (2026-10-02)
 

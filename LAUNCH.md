@@ -17,6 +17,11 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
   into the bundle. Only `NEXT_PUBLIC_*` matter here. The Builds section has two tabs, **Production**
   and **Previews Base** (PR branches, `npx wrangler preview`): set them in both (Previews Base →
   Import copies them from Production). Done for the three Supabase/site values on 2026-11-19.
+  Each pushed branch gets its own Preview (environment selector next to "Production") with its **own
+  copy** of the build variables, taken from Previews Base when that Preview is first created. Changing
+  Previews Base later does not update existing Previews: edit them under that Preview → Settings →
+  Builds → Variables and secrets. The dashboard can keep showing "Unsaved changes" after a
+  successful Save; reload to check.
 - **Runtime secrets** (Settings → Variables and Secrets → Add → type **Secret**): read via
   `process.env` while serving and by the Cron Trigger. `/api/health` and `worker.ts` read
   `NEXT_PUBLIC_SUPABASE_*` at runtime too, so add them here as well. Use type Secret for everything

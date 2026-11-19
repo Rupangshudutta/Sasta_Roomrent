@@ -18,6 +18,11 @@ type Props = {
 
 export function UserRowActions({ userId, isActive, role, isSelf }: Props) {
   const [open, setOpen] = useState(false);
+  // The row shows only the latest action's result. The role button keeps its own
+  // message, so a role change clears the block/unblock notice, and a block/unblock
+  // remounts the role button (new key) to drop its older message.
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [roleButtonKey, setRoleButtonKey] = useState(0);
   // Close the panel once the change succeeds: the row then shows the new status,
   // so a still-open panel would offer the opposite action and a second click on
   // Confirm would undo the first.
@@ -26,7 +31,11 @@ export function UserRowActions({ userId, isActive, role, isSelf }: Props) {
     FormData
   >(async (prev, formData) => {
     const result = await setUserActiveAction(prev, formData);
-    if (result.ok) setOpen(false);
+    if (result.ok) {
+      setOpen(false);
+      setStatusNotice(result.message ?? null);
+      setRoleButtonKey((key) => key + 1);
+    }
     return result;
   }, undefined);
 
@@ -38,10 +47,14 @@ export function UserRowActions({ userId, isActive, role, isSelf }: Props) {
     <div className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap justify-end gap-2">
         <ActionButton
+          key={roleButtonKey}
           size="sm"
           variant="ghost"
           action={() => setUserRoleAction(userId, role === "owner" ? "tenant" : "owner")}
           confirmMessage={`Change this user's role to ${role === "owner" ? "tenant" : "owner"}?`}
+          onDone={(result) => {
+            if (result.ok) setStatusNotice(null);
+          }}
         >
           Make {role === "owner" ? "tenant" : "owner"}
         </ActionButton>
@@ -94,9 +107,9 @@ export function UserRowActions({ userId, isActive, role, isSelf }: Props) {
             </Button>
           </div>
         </form>
-      ) : state?.ok ? (
+      ) : statusNotice ? (
         <p role="status" className="text-success text-xs">
-          {state.message}
+          {statusNotice}
         </p>
       ) : null}
     </div>

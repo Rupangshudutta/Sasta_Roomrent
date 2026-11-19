@@ -1,0 +1,4 @@
+# Keep text files LF on every OS. The repo already stores LF and Prettier formats with LF, but
+# Windows checkouts with core.autocrlf=true wrote CRLF, so files showed as modified and failed
+# `prettier --check`. Binary files are detected automatically.
+* text=auto eol=lf

@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     ".next/**",
     ".open-next/**",
     ".wrangler/**",
+    // Local agent worktrees: full checkouts with their own node_modules.
+    ".claude/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

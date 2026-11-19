@@ -1,6 +1,7 @@
 .next
 .open-next
 .wrangler
+.claude
 node_modules
 docs/prototype
 playwright-report

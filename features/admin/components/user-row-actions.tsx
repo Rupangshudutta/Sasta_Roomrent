@@ -18,10 +18,17 @@ type Props = {
 
 export function UserRowActions({ userId, isActive, role, isSelf }: Props) {
   const [open, setOpen] = useState(false);
+  // Close the panel once the change succeeds: the row then shows the new status,
+  // so a still-open panel would offer the opposite action and a second click on
+  // Confirm would undo the first.
   const [state, formAction, pending] = useActionState<
     ActionResult<undefined> | undefined,
     FormData
-  >(setUserActiveAction, undefined);
+  >(async (prev, formData) => {
+    const result = await setUserActiveAction(prev, formData);
+    if (result.ok) setOpen(false);
+    return result;
+  }, undefined);
 
   if (isSelf || role === "admin") {
     return <span className="text-muted text-xs">{isSelf ? "You" : "Admin"}</span>;
@@ -73,7 +80,6 @@ export function UserRowActions({ userId, isActive, role, isSelf }: Props) {
             placeholder={isActive ? "e.g. Repeated fake listings" : ""}
           />
           {state && !state.ok ? <p className="text-danger text-xs">{state.message}</p> : null}
-          {state?.ok ? <p className="text-success text-xs">{state.message}</p> : null}
           <div className="flex justify-end gap-2">
             <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
               Cancel
@@ -88,6 +94,10 @@ export function UserRowActions({ userId, isActive, role, isSelf }: Props) {
             </Button>
           </div>
         </form>
+      ) : state?.ok ? (
+        <p role="status" className="text-success text-xs">
+          {state.message}
+        </p>
       ) : null}
     </div>
   );

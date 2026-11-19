@@ -12,7 +12,7 @@ concurrency:
 env:
   # Build-time public config. Real values come from repository variables when set;
   # the fallbacks keep CI green on forks and before secrets exist.
-  NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://sastaroomrent.netlify.app' }}
+  NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://sasta-roomrent.rupangshudutta.workers.dev' }}
   NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL || 'https://zwnfcvpqxdnvdqrdihed.supabase.co' }}
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_ci_placeholder' }}
 
@@ -77,7 +77,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: OpenNext Cloudflare build (runs next build --webpack, then bundles the Worker)
+        run: npm run build
+      - name: Worker bundles and fits the Free plan (3 MiB gzipped)
+        run: |
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker" | tee "$RUNNER_TEMP/dry-run.txt"
+          kib=$(grep -oE 'gzip: [0-9.]+ KiB' "$RUNNER_TEMP/dry-run.txt" | grep -oE '[0-9.]+')
+          awk -v k="$kib" 'BEGIN { if (k > 3072) { print "::error::Worker is " k " KiB gzipped (limit 3072)"; exit 1 } }'
       - name: Fail if the client bundle references localhost or contains a secret key value
         # supabase-js legitimately mentions the "sb_secret_" prefix in a warning string, so the
         # scan looks for an actual key value (prefix + 20 or more key characters).

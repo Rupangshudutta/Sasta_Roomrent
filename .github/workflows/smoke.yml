@@ -1,13 +1,15 @@
 name: Production smoke
 
-# Netlify deploys are not GitHub events, so this runs on a schedule and on demand.
+# Cloudflare Workers deploys are not GitHub events, so this runs on a schedule and on demand.
 # It checks the health endpoint, an anonymous search render and the sitemap.
 on:
   workflow_dispatch:
     inputs:
       base_url:
+        # Scheduled runs use the repository variable SITE_URL (the Worker URL, or the custom
+        # domain once attached).
         description: Site to probe
-        default: https://sastaroomrent.netlify.app
+        default: https://sasta-roomrent.rupangshudutta.workers.dev
         required: true
   schedule:
     - cron: "17 */6 * * *"
@@ -17,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      BASE_URL: ${{ inputs.base_url || vars.SITE_URL || 'https://sastaroomrent.netlify.app' }}
+      BASE_URL: ${{ inputs.base_url || vars.SITE_URL || 'https://sasta-roomrent.rupangshudutta.workers.dev' }}
     steps:
       - name: Health
         run: |

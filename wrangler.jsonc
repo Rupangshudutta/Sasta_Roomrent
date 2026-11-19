@@ -1,0 +1,57 @@
+// Cloudflare Workers config for the OpenNext build (`npm run build` → .open-next/).
+// Secrets and env values are NOT set here: add them in the dashboard
+// (Workers & Pages → sasta-roomrent → Settings → Variables and Secrets, and the same
+// NEXT_PUBLIC_* ones under Settings → Build → Variables because they are inlined at build time).
+// See LAUNCH.md §1.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sasta-roomrent",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "services": [
+    {
+      // OpenNext calls itself for some internal requests (e.g. revalidation).
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "sasta-roomrent",
+    },
+  ],
+  // next/image optimisation via Cloudflare Images (free tier: 5,000 unique transformations/month).
+  "images": {
+    "binding": "IMAGES",
+  },
+  // Run the worker near the database (Supabase, Tokyo) instead of near each visitor when that
+  // is faster overall; every page does several queries.
+  "placement": { "mode": "smart" },
+  // Daily Supabase keep-alive: `scheduled()` in worker.ts, 00:00 UTC.
+  "triggers": {
+    "crons": ["0 0 * * *"],
+  },
+  // Dashboard-set plain vars survive `wrangler deploy` (secrets always do).
+  "keep_vars": true,
+  "observability": {
+    "enabled": true,
+  },
+  // Builds .open-next/ inside Workers Builds when nothing has built yet (PR previews, whose build
+  // command is empty). No-op locally and when already built. Production still needs the dashboard
+  // build command `npm run build`; see the script and LAUNCH.md.
+  "build": {
+    "command": "node scripts/cf/workers-ci-build.mjs",
+  },
+  // Settings for `wrangler preview` (Workers Builds' deploy command on PR branches). Wrangler
+  // requires non-inheritable settings to be repeated here. Service bindings and cron triggers
+  // do not apply to previews; the self-reference binding is only used by ISR revalidation.
+  "previews": {
+    "images": {
+      "binding": "IMAGES",
+    },
+    "placement": { "mode": "smart" },
+    "observability": {
+      "enabled": true,
+    },
+  },
+}

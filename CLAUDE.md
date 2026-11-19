@@ -1,15 +1,19 @@
 # Sasta Room — engineering conventions
 
 Broker-free long-term room rental marketplace (India). Next.js 16 App Router + TypeScript +
-Tailwind v4 + Supabase (Postgres/Auth/Storage, RLS) + Razorpay (feature-flagged) + Netlify.
+Tailwind v4 + Supabase (Postgres/Auth/Storage, RLS) + Razorpay (feature-flagged) + Cloudflare Workers
+(via `@opennextjs/cloudflare`).
 The full plan lives in the approved rebuild plan; the hand-written prototype we port from is in
 `docs/prototype/` (reference only, never served).
 
 ## Commands
 
-- `npm run dev` — local dev (Turbopack). `npm run build` — production build (**webpack**, see below).
+- `npm run dev` — local dev (Turbopack). `npm run build` — OpenNext Cloudflare build into `.open-next/`
+  (it runs `npm run build:next` = `next build --webpack`, see below). `npm run preview` — serve that
+  build in local workerd. `npm run deploy` — build and deploy the Worker.
 - `npm run check` — typecheck + lint + format check + unit tests. Run before every commit.
-- `npm run test:e2e` — Playwright against a local `next start` (or `PLAYWRIGHT_BASE_URL=<deploy>`).
+- `npm run test:e2e` — Playwright against a local `next start` after `npm run build:next`
+  (or `PLAYWRIGHT_BASE_URL=<deploy>`).
 - `npm run db:types` — regenerate `types/database.types.ts` from the local Supabase schema.
 
 ## Non-negotiables
@@ -26,8 +30,14 @@ The full plan lives in the approved rebuild plan; the hand-written prototype we 
   DB tables or `lib/config`, never in components.
 - Money: `numeric(10,2)` INR. Time: `timestamptz`, displayed in `Asia/Kolkata`.
 - Emails are best-effort: a failed email never fails the user's request.
-- Never pin `@netlify/plugin-nextjs`. Production builds use `next build --webpack` because
-  Next 16.3 + Turbopack + root `proxy.ts` breaks Netlify edge packaging (opennextjs-netlify#3575).
+- Hosting is Cloudflare Workers (OpenNext). Node runtime only: never `export const runtime = "edge"`.
+  `proxy.ts` runs as OpenNext's Node middleware (experimental upstream; covered by the smoke test).
+  Production builds stay on `next build --webpack` (the Netlify-era Turbopack packaging bug,
+  opennextjs-netlify#3575, plus webpack being OpenNext's longest-supported path).
+- Security headers live in `lib/config/security-headers.ts` (applied by `next.config.ts`) and are
+  repeated in `public/_headers` for static assets; a unit test keeps them identical.
+- Secrets go in the Worker's dashboard secrets, never in `wrangler.jsonc` `vars`. Keep the gzipped
+  Worker under 3 MiB (Free plan); `npx wrangler deploy --dry-run` after a build prints the size.
 
 ## Layout
 

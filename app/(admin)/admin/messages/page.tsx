@@ -108,7 +108,7 @@ export default async function AdminMessagesPage({ searchParams }: PageProps<"/ad
                 <ActionButton
                   size="sm"
                   variant={m.is_read ? "ghost" : "primary"}
-                  action={() => markContactMessageAction(m.id, !m.is_read)}
+                  action={markContactMessageAction.bind(null, m.id, !m.is_read)}
                 >
                   {m.is_read ? "Mark unread" : "Mark handled"}
                 </ActionButton>

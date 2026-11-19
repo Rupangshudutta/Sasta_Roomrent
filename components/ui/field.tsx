@@ -1,5 +1,6 @@
 import type {
   ClipboardEvent,
+  InputEvent,
   InputHTMLAttributes,
   KeyboardEvent,
   ReactNode,
@@ -87,6 +88,36 @@ export const numberInputGuards = {
   },
 };
 
+/**
+ * `<input type="tel">` accepts any text, so letters could be typed into phone
+ * fields. Keep only what a phone number is written with (digits, spaces, "+" and
+ * "-"); this runs on typing, paste and autofill alike. `indianPhoneSchema` still
+ * validates the number on the server.
+ *
+ * The length cap is applied after cleaning rather than with the `maxLength`
+ * attribute: the browser truncates a paste to `maxLength` before this runs, so
+ * "+91 (987) 654-3210" would otherwise lose its last digits.
+ */
+const telDisallowed = /[^\d\s+-]/g;
+/** Longest real format, "0091 98765 43210" or "+91-987-654-3210". */
+export const TEL_MAX_LENGTH = 16;
+
+export function sanitizeTelInput(
+  event: { currentTarget: HTMLInputElement },
+  maxLength = TEL_MAX_LENGTH,
+) {
+  const input = event.currentTarget;
+  const cleaned = input.value.replace(telDisallowed, "").slice(0, maxLength);
+  if (cleaned === input.value) return;
+  const caret = input.selectionStart ?? input.value.length;
+  const nextCaret = Math.min(
+    input.value.slice(0, caret).replace(telDisallowed, "").length,
+    cleaned.length,
+  );
+  input.value = cleaned;
+  input.setSelectionRange(nextCaret, nextCaret);
+}
+
 type InputFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> &
   Omit<FieldShellProps, "children">;
 
@@ -125,6 +156,15 @@ export function InputField({
               onPaste: (event: ClipboardEvent<HTMLInputElement>) => {
                 numberInputGuards.onPaste(event);
                 props.onPaste?.(event);
+              },
+            }
+          : {})}
+        {...(props.type === "tel"
+          ? {
+              maxLength: undefined,
+              onInput: (event: InputEvent<HTMLInputElement>) => {
+                sanitizeTelInput(event, props.maxLength ?? TEL_MAX_LENGTH);
+                props.onInput?.(event);
               },
             }
           : {})}

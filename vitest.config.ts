@@ -9,6 +9,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["**/*.test.ts", "**/*.test.tsx"],
-    exclude: ["node_modules", ".next", "tests/e2e/**", "docs/**"],
+    // `.claude/` holds local agent worktrees, each a full checkout with its own node_modules.
+    exclude: ["node_modules", ".next", ".claude/**", "tests/e2e/**", "docs/**"],
   },
 });

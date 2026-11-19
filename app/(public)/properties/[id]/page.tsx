@@ -9,6 +9,7 @@ import { ListingCard } from "@/components/listings/listing-card";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { BillsAndRules } from "@/features/listings/components/bills-and-rules";
 import { FavoriteButton } from "@/features/favorites/components/favorite-button";
 import { getFavoriteIds } from "@/features/favorites/queries";
 import { PhotoGallery } from "@/features/search/components/photo-gallery";
@@ -156,12 +157,7 @@ export default async function ListingDetailPage({ params }: PageProps<"/properti
             )}
           </section>
 
-          {listing.house_rules ? (
-            <section>
-              <h2 className="text-lg font-semibold">House rules</h2>
-              <p className="text-ink/90 mt-2 whitespace-pre-wrap">{listing.house_rules}</p>
-            </section>
-          ) : null}
+          <BillsAndRules listing={listing} />
 
           <section>
             <h2 className="text-lg font-semibold">

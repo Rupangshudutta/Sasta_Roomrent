@@ -29,7 +29,10 @@ export function ListingGridSkeleton({ count = 6 }: { count?: number }) {
   );
 }
 
-export function PageLoading({ variant = "public" }: { variant?: "public" | "dashboard" }) {
+type PageLoadingVariant = "public" | "dashboard" | "listings" | "form";
+
+/** `listings`: title, filter pills and cards (My listings). `form`: stacked form cards. */
+export function PageLoading({ variant = "public" }: { variant?: PageLoadingVariant }) {
   return (
     <div
       role="status"
@@ -39,7 +42,22 @@ export function PageLoading({ variant = "public" }: { variant?: "public" | "dash
       <span className="sr-only">Loading…</span>
       <Skeleton className="mb-3 h-8 w-64" />
       <Skeleton className="mb-8 h-4 w-96 max-w-full" />
-      {variant === "dashboard" ? (
+      {variant === "listings" ? (
+        <div className="space-y-6">
+          <div className="flex flex-wrap gap-2">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="rounded-pill h-8 w-24" />
+            ))}
+          </div>
+          <ListingGridSkeleton count={3} />
+        </div>
+      ) : variant === "form" ? (
+        <div className="space-y-6">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-56" />
+          ))}
+        </div>
+      ) : variant === "dashboard" ? (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => (

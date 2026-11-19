@@ -1,20 +1,24 @@
 import type { LucideIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 
 import { cn } from "@/lib/utils/cn";
 
-/** Dashboard KPI tile (the prototype's `.stat-card`). */
-export function StatTile({
+/** Dashboard KPI tile (the prototype's `.stat-card`). With `href` it opens the matching list. */
+export function StatTile<T extends string>({
   label,
   value,
   Icon,
   tone = "primary",
   hint,
+  href,
 }: {
   label: string;
   value: string | number;
   Icon: LucideIcon;
   tone?: "primary" | "secondary" | "success" | "warning";
   hint?: string;
+  href?: Route<T>;
 }) {
   const tones = {
     primary: "bg-primary/10 text-primary",
@@ -22,8 +26,8 @@ export function StatTile({
     success: "bg-success/10 text-success",
     warning: "bg-warning/20 text-[#7a5a00]",
   } as const;
-  return (
-    <div className="rounded-card border-border/60 flex items-center gap-4 border bg-white p-5 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+  const body = (
+    <>
       <span
         className={cn(
           "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
@@ -37,6 +41,21 @@ export function StatTile({
         <p className="text-muted truncate text-sm">{label}</p>
         {hint ? <p className="text-muted text-xs">{hint}</p> : null}
       </div>
-    </div>
+    </>
+  );
+  const frame =
+    "rounded-card border-border/60 flex items-center gap-4 border bg-white p-5 shadow-[0_4px_16px_rgba(0,0,0,0.04)]";
+  return href ? (
+    <Link
+      href={href}
+      className={cn(
+        frame,
+        "hover:border-primary/50 focus-visible:ring-primary/30 transition hover:shadow-md",
+      )}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={frame}>{body}</div>
   );
 }

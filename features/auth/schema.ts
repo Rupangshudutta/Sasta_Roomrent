@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { properCaseName } from "@/lib/utils/format";
+
 /**
  * Validation rules shared by the auth forms (client hints) and the Server
  * Actions (authoritative). Patterns mirror the prototype: Indian mobile numbers
@@ -90,7 +92,8 @@ const nameSchema = z
   .trim()
   .min(1, "Required")
   .max(100, "Too long")
-  .regex(/^[A-Za-z][A-Za-z\s.'-]*$/, "Use letters only");
+  .regex(/^[A-Za-z][A-Za-z\s.'-]*$/, "Use letters only")
+  .transform(properCaseName);
 
 export const signupRoleSchema = z.enum(["tenant", "owner"]);
 export type SignupRole = z.infer<typeof signupRoleSchema>;

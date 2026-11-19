@@ -39,8 +39,8 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
 | `RAZORPAY_WEBHOOK_SECRET`                | —        | ✅                | —                                  | Webhook HMAC                                                                           |
 | `RESEND_API_KEY`, `EMAIL_FROM`           | —        | ✅                | —                                  | Transactional email (best-effort; app works without)                                   |
 | `NOTIFY_EMAIL`                           | —        | ✅                | —                                  | Where contact-form enquiries go (falls back to `platform_settings.support_email`)      |
-| `SUPABASE_ACCESS_TOKEN`                  | —        | —                 | ✅ secret                          | `supabase link` in `db-migrate.yml`                                                    |
-| `SUPABASE_DB_PASSWORD`                   | —        | —                 | ✅ secret                          | `supabase db push`                                                                     |
+| `SUPABASE_DB_PASSWORD`                   | —        | —                 | ✅ secret                          | `supabase db push --db-url` in `db-migrate.yml` (via the session pooler)               |
+| `SUPABASE_DB_POOLER_HOST`                | —        | —                 | optional variable                  | Session pooler host; defaults to `aws-0-ap-northeast-1.pooler.supabase.com`            |
 | `SUPABASE_PROJECT_REF`                   | —        | —                 | ✅ variable `zwnfcvpqxdnvdqrdihed` | Target project                                                                         |
 | `SITE_URL`                               | —        | —                 | variable (optional)                | Overrides the smoke-test target                                                        |
 
@@ -52,27 +52,29 @@ Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, st
 ## 2. One-time setup checklist
 
 1. **Supabase Auth → URL configuration**: Site URL = the production origin (`WORKER_URL` or the custom
-   domain; `https://sastaroomrent.netlify.app` until cut-over). Redirect URLs (keep the Netlify ones
-   until the Netlify site is deleted):
-   - `WORKER_URL/auth/confirm` and `WORKER_URL/auth/callback`
-   - `https://*-sasta-roomrent.rupangshudutta.workers.dev/auth/**` (Workers preview URLs)
-   - `https://<custom-domain>/auth/confirm` and `https://<custom-domain>/auth/callback` once a domain is attached
-   - legacy: `https://sastaroomrent.netlify.app/auth/confirm`, `https://sastaroomrent.netlify.app/auth/callback`,
-     `https://*--sastaroomrent.netlify.app/auth/**`
-     **Turn email confirmation off (product decision, 2026-10-24)**: Authentication → Sign In / Providers →
-     Email → turn off "Confirm email". Sign-up then returns a session and `registerAction` sends the
-     user straight to their dashboard; no email is sent. Trade-off: an address is never proven to belong
-     to the person who typed it. If it is ever switched back on, Supabase's built-in sender only
-     delivers to members of the project's team (a few per hour) and rolls the sign-up back when the
-     email cannot be sent (log event `auth.register confirmation_email_failed`), so custom SMTP comes first.
-     **Custom SMTP is still needed for password reset** to reach ordinary users: Authentication → Emails →
-     SMTP Settings (e.g. Resend: host `smtp.resend.com`, port 465, user `resend`, password = API key,
-     sender on your verified domain). Optional: point the templates at
-     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` (recovery:
-     `type=recovery&next=/reset-password`) so links also work on another device; `/auth/confirm`
-     accepts both that and the default link format.
-2. **Migrations**: add the three GitHub secrets above, then run the `db-migrate` workflow
+   domain; `https://sastaroomrent.netlify.app` until cut-over). Redirect URLs: `WORKER_URL/auth/confirm`,
+   `WORKER_URL/auth/callback`, `https://*-sasta-roomrent.rupangshudutta.workers.dev/auth/**` (Workers
+   preview URLs) and, once a domain is attached, `https://<custom-domain>/auth/confirm` and
+   `https://<custom-domain>/auth/callback`. Keep the legacy Netlify ones
+   (`https://sastaroomrent.netlify.app/auth/confirm`, `https://sastaroomrent.netlify.app/auth/callback`,
+   `https://*--sastaroomrent.netlify.app/auth/**`) until the Netlify site is deleted.
+   **Turn email confirmation off (product decision, 2026-10-24)**: Authentication → Sign In / Providers →
+   Email → turn off "Confirm email". Sign-up then returns a session and `registerAction` sends the
+   user straight to their dashboard; no email is sent. Trade-off: an address is never proven to belong
+   to the person who typed it. If it is ever switched back on, Supabase's built-in sender only
+   delivers to members of the project's team (a few per hour) and rolls the sign-up back when the
+   email cannot be sent (log event `auth.register confirmation_email_failed`), so custom SMTP comes first.
+   **Custom SMTP is still needed for password reset** to reach ordinary users: Authentication → Emails →
+   SMTP Settings (e.g. Resend: host `smtp.resend.com`, port 465, user `resend`, password = API key,
+   sender on your verified domain). Optional: point the templates at
+   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` (recovery:
+   `type=recovery&next=/reset-password`) so links also work on another device; `/auth/confirm`
+   accepts both that and the default link format.
+2. **Migrations**: add the `SUPABASE_DB_PASSWORD` secret above, then run the `db-migrate` workflow
    (Actions → Database migrate → Run workflow). It applies `supabase/migrations/*` and the seed.
+   The workflow is manual only: merging a migration does not apply it. Run the workflow (or apply
+   the file by hand and record it in `supabase_migrations.schema_migrations`) before or right after
+   merging code that needs it.
 3. **Admin account**: register normally with the admin's email, then run
    `scripts/db/promote-admin.sh <email>` against the production database (needs the DB password locally).
    Sign-up can never choose the admin role.
@@ -123,7 +125,7 @@ Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, st
 
 ### Current state of the live database (2026-10-02)
 
-- Migrations 0001-0018 applied and recorded in `supabase_migrations.schema_migrations`, so
+- Migrations 0001-0020 applied and recorded in `supabase_migrations.schema_migrations`, so
   `db-migrate.yml` will only apply newer files.
 - Admin account: `admin@sastaroomrent.netlify.app` (password handed over privately; change it
   after first sign-in from the admin profile). This mailbox does not receive mail, so add your

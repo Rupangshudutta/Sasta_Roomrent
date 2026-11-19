@@ -1,35 +1,63 @@
 # Sasta Room — launch guide
 
 Everything an operator needs to take `Rupangshu-Dev` to production and run day one.
-Secrets are never written here or in chat: they go straight into GitHub and Netlify.
+Secrets are never written here or in chat: they go straight into GitHub and Cloudflare (and Netlify
+until cut-over).
 
 ## 1. Environment matrix
 
-| Variable                                 | Netlify                                | GitHub Actions                     | Purpose                                                                                |
-| ---------------------------------------- | -------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                   | ✅ `https://sastaroomrent.netlify.app` | ✅                                 | Absolute URLs in emails, sitemap, auth redirects                                       |
-| `NEXT_PUBLIC_SUPABASE_URL`               | ✅                                     | ✅                                 | Supabase project URL                                                                   |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`   | ✅                                     | ✅                                 | Anon key; safe in the browser, RLS applies                                             |
-| `SUPABASE_SECRET_KEY`                    | ✅ secret                              | —                                  | Service role, only in `lib/supabase/admin.ts` (webhook, payments, admin RPC fallbacks) |
-| `SUPABASE_DB_PASSWORD`                   | —                                      | ✅ secret                          | `supabase db push --db-url` in `db-migrate.yml` (via the session pooler)               |
-| `SUPABASE_DB_POOLER_HOST`                | —                                      | optional variable                  | Session pooler host; defaults to `aws-0-ap-northeast-1.pooler.supabase.com`            |
-| `SUPABASE_PROJECT_REF`                   | —                                      | ✅ variable `zwnfcvpqxdnvdqrdihed` | Target project                                                                         |
-| `PAYMENTS_ENABLED`                       | ✅ `false` until KYC                   | —                                  | Master switch for the booking-token flow                                               |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | ✅ secret                              | —                                  | Order creation + checkout signature                                                    |
-| `RAZORPAY_WEBHOOK_SECRET`                | ✅ secret                              | —                                  | Webhook HMAC                                                                           |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID`            | ✅                                     | —                                  | Same key id, used by Checkout.js                                                       |
-| `RESEND_API_KEY`, `EMAIL_FROM`           | ✅ secret / value                      | —                                  | Transactional email (best-effort; app works without)                                   |
-| `NOTIFY_EMAIL`                           | ✅                                     | —                                  | Where contact-form enquiries go (falls back to `platform_settings.support_email`)      |
-| `SITE_URL`                               | —                                      | variable (optional)                | Overrides the smoke-test target                                                        |
-| `NETLIFY_NEXT_SKEW_PROTECTION`           | ✅ `true` (set 2026-10-24)             | —                                  | Routes Server Actions from a tab opened before a deploy to the deploy that rendered it |
+Hosting is moving from Netlify to the Cloudflare Worker `sasta-roomrent` (Workers Builds, connected to
+this GitHub repo). Until cut-over is confirmed, Netlify keeps its own copies of these variables.
+`WORKER_URL` below means `https://sasta-roomrent.rupangshudutta.workers.dev` (Workers & Pages →
+sasta-roomrent → Settings → Domains & Routes), or the custom domain once attached.
+
+Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both:
+
+- **Build variables** (Settings → Builds → Variables and secrets): read by `next build` and _inlined_
+  into the bundle. Only `NEXT_PUBLIC_*` matter here. The Builds section has two tabs, **Production**
+  and **Previews Base** (PR branches, `npx wrangler preview`): set them in both (Previews Base →
+  Import copies them from Production). Done for the three Supabase/site values on 2026-11-19.
+  Each pushed branch gets its own Preview (environment selector next to "Production") with its **own
+  copy** of the build variables, taken from Previews Base when that Preview is first created. Changing
+  Previews Base later does not update existing Previews: edit them under that Preview → Settings →
+  Builds → Variables and secrets. The dashboard can keep showing "Unsaved changes" after a
+  successful Save; reload to check.
+- **Runtime secrets** (Settings → Variables and Secrets → Add → type **Secret**): read via
+  `process.env` while serving and by the Cron Trigger. `/api/health` and `worker.ts` read
+  `NEXT_PUBLIC_SUPABASE_*` at runtime too, so add them here as well. Use type Secret for everything
+  (never `vars` in `wrangler.jsonc`); `keep_vars: true` also preserves plain-text ones across deploys.
+
+| Variable                                 | CF build | CF runtime secret | GitHub Actions                     | Purpose                                                                                |
+| ---------------------------------------- | -------- | ----------------- | ---------------------------------- | -------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                   | ✅       | ✅                | ✅ variable                        | Absolute URLs in emails, sitemap, auth redirects (`WORKER_URL` / custom domain)        |
+| `NEXT_PUBLIC_SUPABASE_URL`               | ✅       | ✅                | ✅ variable                        | Supabase project URL                                                                   |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`   | ✅       | ✅                | ✅ variable                        | Anon key; safe in the browser, RLS applies                                             |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID`            | ✅       | ✅                | —                                  | Same key id, used by Checkout.js                                                       |
+| `SUPABASE_SECRET_KEY`                    | —        | ✅                | —                                  | Service role, only in `lib/supabase/admin.ts` (webhook, payments, admin RPC fallbacks) |
+| `PAYMENTS_ENABLED`                       | —        | ✅ `false`        | —                                  | Master switch for the booking-token flow (until KYC)                                   |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | —        | ✅                | —                                  | Order creation + checkout signature                                                    |
+| `RAZORPAY_WEBHOOK_SECRET`                | —        | ✅                | —                                  | Webhook HMAC                                                                           |
+| `RESEND_API_KEY`, `EMAIL_FROM`           | —        | ✅                | —                                  | Transactional email (best-effort; app works without)                                   |
+| `NOTIFY_EMAIL`                           | —        | ✅                | —                                  | Where contact-form enquiries go (falls back to `platform_settings.support_email`)      |
+| `SUPABASE_DB_PASSWORD`                   | —        | —                 | ✅ secret                          | `supabase db push --db-url` in `db-migrate.yml` (via the session pooler)               |
+| `SUPABASE_DB_POOLER_HOST`                | —        | —                 | optional variable                  | Session pooler host; defaults to `aws-0-ap-northeast-1.pooler.supabase.com`            |
+| `SUPABASE_PROJECT_REF`                   | —        | —                 | ✅ variable `zwnfcvpqxdnvdqrdihed` | Target project                                                                         |
+| `SITE_URL`                               | —        | —                 | variable (optional)                | Overrides the smoke-test target                                                        |
+
+Netlify-only, retire with the site: `NETLIFY_NEXT_SKEW_PROTECTION` (`true` since 2026-10-24). No
+Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, step 7.
 
 `/api/health` lists which capability is missing which variable by **name**, never value.
 
 ## 2. One-time setup checklist
 
-1. **Supabase Auth → URL configuration**: Site URL `https://sastaroomrent.netlify.app`; redirect URLs
-   `https://sastaroomrent.netlify.app/auth/confirm`, `https://sastaroomrent.netlify.app/auth/callback`,
-   and `https://*--sastaroomrent.netlify.app/auth/**` for deploy previews.
+1. **Supabase Auth → URL configuration**: Site URL = the production origin (`WORKER_URL` or the custom
+   domain; `https://sastaroomrent.netlify.app` until cut-over). Redirect URLs: `WORKER_URL/auth/confirm`,
+   `WORKER_URL/auth/callback`, `https://*-sasta-roomrent.rupangshudutta.workers.dev/auth/**` (Workers
+   preview URLs) and, once a domain is attached, `https://<custom-domain>/auth/confirm` and
+   `https://<custom-domain>/auth/callback`. Keep the legacy Netlify ones
+   (`https://sastaroomrent.netlify.app/auth/confirm`, `https://sastaroomrent.netlify.app/auth/callback`,
+   `https://*--sastaroomrent.netlify.app/auth/**`) until the Netlify site is deleted.
    **Turn email confirmation off (product decision, 2026-10-24)**: Authentication → Sign In / Providers →
    Email → turn off "Confirm email". Sign-up then returns a session and `registerAction` sends the
    user straight to their dashboard; no email is sent. Trade-off: an address is never proven to belong
@@ -51,23 +79,54 @@ Secrets are never written here or in chat: they go straight into GitHub and Netl
    `scripts/db/promote-admin.sh <email>` against the production database (needs the DB password locally).
    Sign-up can never choose the admin role.
 4. **Razorpay** (when ready): create test-mode keys; add a webhook pointing at
-   `https://sastaroomrent.netlify.app/api/payments/webhook` with events `payment.captured`,
-   `payment.failed`, `refund.processed`; paste the webhook secret into Netlify. Flip `PAYMENTS_ENABLED=true`
-   and redeploy. Test with Razorpay's test cards, then swap to live keys after KYC.
+   `WORKER_URL/api/payments/webhook` (or the custom domain) with events `payment.captured`,
+   `payment.failed`, `refund.processed`; add the webhook secret as a Worker secret. Flip
+   `PAYMENTS_ENABLED=true` and redeploy. Test with Razorpay's test cards, then swap to live keys after KYC.
 5. **Email**: verify your sending domain in Resend, set `EMAIL_FROM="Sasta Room <no-reply@yourdomain>"`.
    Until then emails are skipped and logged as `email.skipped`.
-6. **Netlify functions region**: the Supabase project runs in Tokyo (`ap-northeast-1`). Netlify
-   functions default to the US, which adds a trans-Pacific round trip to every database query
-   on every page. In Netlify → Project configuration → Build & deploy → Functions region, pick
-   the region closest to Tokyo your plan offers, then redeploy. This is the single biggest
-   page-speed lever.
-7. **Netlify**: production currently builds `Rupangshu-Dev` (checked 2026-10-23); `main` still holds
-   the legacy app, so release it (section 3) before switching production to `main`. Build command and
-   headers (HSTS, CSP, frame-ancestors) come from `netlify.toml`. The scheduled function
-   `netlify/functions/keep-database-awake.mts` reads Supabase daily on the production deploy so the
-   free-tier project is not paused for inactivity; delete it after moving to a paid plan.
-8. **Cloudflare** (optional, custom domain): proxy on, SSL "Full (strict)", respect origin cache headers,
-   add a page rule to bypass cache for `/api/*`, `/dashboard*`, `/owner*`, `/admin*`.
+6. **Region / latency**: the Supabase project runs in Tokyo (`ap-northeast-1`). `wrangler.jsonc` turns on
+   Smart Placement, so Cloudflare runs the worker near the database when that is faster than running it
+   near the visitor. Check Workers → sasta-roomrent → Metrics → Placement after a day of traffic.
+7. **Cloudflare Worker** (`sasta-roomrent`, Workers Builds connected to this repo):
+   - Settings → Builds → **Production** (branch `Rupangshu-Dev`, later `main`, section 3): build command
+     **`npm run build`** (required), deploy command `npx wrangler deploy`, root `/` (set 2026-11-19).
+     In an OpenNext project `wrangler deploy` hands over to `opennextjs-cloudflare deploy`, which only
+     deploys an existing `.open-next/` build and exits with "did you run the build command?" otherwise.
+     With an empty build command Wrangler can't build first, and on a branch without `wrangler.jsonc`
+     Wrangler auto-configures the project with a self-binding named after `package.json` (`sasta-room`),
+     which fails with error 10143.
+   - **Previews Base** (PR branches): deploy command `npx wrangler preview` (Workers Previews beta). It
+     does not hand over to OpenNext, so the build command may stay empty: Wrangler runs `build.command`
+     from `wrangler.jsonc` (`scripts/cf/workers-ci-build.mjs`), which runs `npm run build` inside Workers
+     Builds when nothing has built yet, and skips when a dashboard build command already did.
+   - Add the build variables and runtime secrets from section 1, then retry the latest build.
+   - Config lives in the repo: `wrangler.jsonc` (bindings `ASSETS`, `IMAGES` for `next/image`,
+     `WORKER_SELF_REFERENCE`; Smart Placement; observability), `open-next.config.ts` and `worker.ts`.
+   - Security headers (HSTS, CSP, frame-ancestors, …) come from `lib/config/security-headers.ts` through
+     `next.config.ts`, and from `public/_headers` for static files. Values are unchanged from `netlify.toml`.
+   - **Keep-alive**: the Cron Trigger `0 0 * * *` in `wrangler.jsonc` calls `scheduled()` in `worker.ts`,
+     which reads Supabase daily so the free-tier project is not paused (replaces
+     `netlify/functions/keep-database-awake.mts`). Check Settings → Triggers, and look for
+     `keepalive.ok` in the logs. Delete it after moving Supabase to a paid plan.
+   - **Images**: `/_next/image` uses the Cloudflare Images binding (free: 5,000 unique transformations a
+     month). If that quota becomes a problem, set `images.unoptimized: true` in `next.config.ts` and
+     remove the `images` binding.
+   - **Plan limit**: the gzipped Worker must stay under 3 MiB on the Free plan (2.2 MiB on 2026-11-19).
+   - **Server Actions skew**: Netlify's `NETLIFY_NEXT_SKEW_PROTECTION` has no switched-on equivalent here.
+     OpenNext has _experimental_ skew protection that routes old tabs to the worker version that rendered
+     them: `cloudflare.skewProtection.enabled` in `open-next.config.ts`, `deploymentId: getDeploymentId()`
+     in `next.config.ts`, `assets.run_worker_first: true`, preview URLs on, and secrets `CF_WORKER_NAME`,
+     `CF_PREVIEW_DOMAIN`, `CF_ACCOUNT_ID`, `CF_WORKERS_SCRIPTS_API_TOKEN` (Workers Scripts:Read). It
+     makes every static-asset request a billed Worker request, so it is off for now. Without it, a tab
+     opened before a deploy gets `Failed to find Server Action` on its next submit and must reload.
+8. **DNS / custom domain** (when ready): Workers & Pages → sasta-roomrent → Settings → Domains & Routes →
+   Add → Custom domain. The zone must be on this Cloudflare account; Cloudflare creates the DNS record and
+   certificate. Then update `NEXT_PUBLIC_SITE_URL` (build and runtime), the Supabase Auth URLs (step 1),
+   the Razorpay webhook (step 4) and the GitHub variable `SITE_URL`. The Netlify-era cache-bypass page
+   rules are not needed: the worker is the origin and dynamic routes send `private, no-store`.
+9. **Netlify cut-over** (operator decision): once the Worker serves production and smoke is green, delete
+   the Netlify site yourself, then remove `netlify.toml` and `netlify/` from the repo and the Netlify
+   redirect URLs from Supabase.
 
 ### Current state of the live database (2026-10-02)
 
@@ -81,7 +140,7 @@ Secrets are never written here or in chat: they go straight into GitHub and Netl
 - 2026-10-22 18:07 → 2026-10-23 11:15 UTC: the free-tier project was paused for inactivity and every
   sign-in and sign-up failed until it was restored by hand. Nothing kept it busy: `smoke.yml` is not
   on the default branch (`main`), and GitHub only runs schedules from there. The keep-alive function
-  (step 7) covers this now.
+  (step 7) covers this now (Cloudflare Cron Trigger; the Netlify scheduled function until cut-over).
 - 2026-10-23: the first form sign-up (a tenant) was created, but the built-in sender's confirmation
   email never arrived. 2026-10-24: decided to turn email confirmation off (step 1); that account was
   confirmed by hand. Accounts created while confirmation is on stay unconfirmed until confirmed the same way
@@ -95,30 +154,31 @@ Secrets are never written here or in chat: they go straight into GitHub and Netl
 git fetch origin && git checkout main && git merge --ff-only origin/Rupangshu-Dev && git push origin main
 ```
 
-Netlify builds the production branch (step 7); the `Production smoke` workflow (Actions → run manually, or every 6 hours) probes
+Cloudflare Workers Builds deploys the production branch (step 7); the `Production smoke` workflow (Actions → run manually, or every 6 hours) probes
 health, search, sitemap and security headers. A failing health check returns 503 and names the capability.
 
 ## 4. Rollback
 
-- **Application**: Netlify → Deploys → pick the previous production deploy → "Publish deploy". Instant.
+- **Application**: Workers & Pages → sasta-roomrent → Deployments → previous version → "Rollback"
+  (or `npx wrangler rollback`). Instant.
 - **Database**: migrations are forward-only. Write a new migration that reverses the change; never edit an
   applied file. Data-destructive migrations must ship with the reversing migration prepared in the same PR.
 - **Payments**: set `PAYMENTS_ENABLED=false` and redeploy. Existing `created` orders simply expire at Razorpay.
 
 ## 5. Day-one playbook
 
-| Signal                                                                                       | Where                                              | Action                                                                                                                                                 |
-| -------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `status: degraded` from `/api/health`                                                        | smoke workflow / uptime monitor                    | Check the named capability's env var in Netlify, redeploy                                                                                              |
-| `rate_limit.exceeded` log spikes                                                             | Netlify function logs (JSON lines, filter `event`) | Normal under attack; raise limits in `lib/security/rate-limit.ts` only if real users are hit                                                           |
-| `payments.webhook invalid signature`                                                         | function logs                                      | Webhook secret mismatch between Razorpay and Netlify                                                                                                   |
-| `email.failed`                                                                               | function logs                                      | Resend key/domain issue; user requests are unaffected                                                                                                  |
-| `auth.register confirmation_email_failed`                                                    | function logs                                      | "Confirm email" is on and the email could not be sent, so no account was created: turn it off or set up custom SMTP (step 1)                           |
-| `auth.login failed` / `auth.register failed` with `status` 0 or ≥ 500, or `keepalive.failed` | function logs                                      | Supabase is unreachable: check the project is not paused (Dashboard → Restore project) and status.supabase.com                                         |
-| `auth.login profile_missing`                                                                 | function logs                                      | An auth user has no `profiles` row; check `handle_new_user()` and the profiles grants                                                                  |
-| `Failed to find Server Action "…"` (POST 404, `UnrecognizedActionError` in the browser)      | function logs                                      | A tab opened before a deploy posted an action id the new build does not have; check `NETLIFY_NEXT_SKEW_PROTECTION=true` is still set, the user reloads |
-| Listing stuck in `pending`                                                                   | `/admin/listings`                                  | Admin approves/rejects; owner is notified and emailed                                                                                                  |
-| User locked out                                                                              | `/admin/users`                                     | Reactivate via the row action (audited)                                                                                                                |
+| Signal                                                                                       | Where                                                   | Action                                                                                                                                    |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `status: degraded` from `/api/health`                                                        | smoke workflow / uptime monitor                         | Check the named capability's Worker secret, redeploy                                                                                      |
+| `rate_limit.exceeded` log spikes                                                             | Worker logs (Observability; JSON lines, filter `event`) | Normal under attack; raise limits in `lib/security/rate-limit.ts` only if real users are hit                                              |
+| `payments.webhook invalid signature`                                                         | Worker logs                                             | Webhook secret mismatch between Razorpay and the Worker                                                                                   |
+| `email.failed`                                                                               | Worker logs                                             | Resend key/domain issue; user requests are unaffected                                                                                     |
+| `auth.register confirmation_email_failed`                                                    | Worker logs                                             | "Confirm email" is on and the email could not be sent, so no account was created: turn it off or set up custom SMTP (step 1)              |
+| `auth.login failed` / `auth.register failed` with `status` 0 or ≥ 500, or `keepalive.failed` | Worker logs                                             | Supabase is unreachable: check the project is not paused (Dashboard → Restore project) and status.supabase.com                            |
+| `auth.login profile_missing`                                                                 | Worker logs                                             | An auth user has no `profiles` row; check `handle_new_user()` and the profiles grants                                                     |
+| `Failed to find Server Action "…"` (POST 404, `UnrecognizedActionError` in the browser)      | Worker logs                                             | A tab opened before a deploy posted an action id the new build does not have; expected without skew protection (step 7); the user reloads |
+| Listing stuck in `pending`                                                                   | `/admin/listings`                                       | Admin approves/rejects; owner is notified and emailed                                                                                     |
+| User locked out                                                                              | `/admin/users`                                          | Reactivate via the row action (audited)                                                                                                   |
 
 Housekeeping: call `select public.purge_rate_limits();` weekly (Supabase cron or a scheduled workflow) to drop
 stale counters.
@@ -130,5 +190,5 @@ stale counters.
 - Service-role key only in `lib/supabase/admin.ts` behind `server-only`; CI scans the client bundle for secret values.
 - Rate limits (Postgres fixed window, hashed IP or user id) on register, login, password reset, contact,
   booking requests and payment orders.
-- Security headers via Netlify: HSTS preload, CSP (self + Razorpay), `frame-ancestors 'none'`, nosniff.
+- Security headers via `next.config.ts` + `public/_headers`: HSTS preload, CSP (self + Razorpay), `frame-ancestors 'none'`, nosniff.
 - Razorpay: checkout and webhook signatures verified with constant-time comparison; webhook idempotent on event id.

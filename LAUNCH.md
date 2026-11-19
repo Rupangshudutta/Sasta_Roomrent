@@ -13,8 +13,10 @@ sasta-roomrent → Settings → Domains & Routes), or the custom domain once att
 
 Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both:
 
-- **Build variables** (Settings → Build → Variables and secrets): read by `next build` and _inlined_
-  into the bundle. Only `NEXT_PUBLIC_*` matter here.
+- **Build variables** (Settings → Builds → Variables and secrets): read by `next build` and _inlined_
+  into the bundle. Only `NEXT_PUBLIC_*` matter here. The Builds section has two tabs, **Production**
+  and **Previews Base** (PR branches, `npx wrangler preview`): set them in both (Previews Base →
+  Import copies them from Production). Done for the three Supabase/site values on 2026-11-19.
 - **Runtime secrets** (Settings → Variables and Secrets → Add → type **Secret**): read via
   `process.env` while serving and by the Cron Trigger. `/api/health` and `worker.ts` read
   `NEXT_PUBLIC_SUPABASE_*` at runtime too, so add them here as well. Use type Secret for everything

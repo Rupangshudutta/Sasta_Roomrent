@@ -101,7 +101,10 @@ export default async function AdminListingsPage({ searchParams }: PageProps<"/ad
               <th className="px-4 py-3">Location</th>
               <th className="px-4 py-3">Rent</th>
               <th className="px-4 py-3">{filter.status === "pending" ? "Submitted" : "Status"}</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              {/* Pinned so the actions stay reachable while the table scrolls sideways. */}
+              <th className="bg-surface sticky right-0 px-4 py-3 text-right shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.12)]">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-border/60 divide-y">
@@ -175,7 +178,7 @@ export default async function AdminListingsPage({ searchParams }: PageProps<"/ad
                         <ListingStatusBadge status={listing.status} />
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="sticky right-0 bg-white px-4 py-3 text-right shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.12)]">
                       <ButtonLink
                         href={`/admin/listings/${listing.id}`}
                         size="sm"

@@ -115,7 +115,10 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
               <th className="px-4 py-3">Phone</th>
               <th className="px-4 py-3">Joined</th>
               <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              {/* Pinned so the actions stay reachable while the table scrolls sideways. */}
+              <th className="bg-surface sticky right-0 px-4 py-3 text-right shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.12)]">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-border/60 divide-y">
@@ -155,7 +158,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                       <Badge tone="danger">Blocked</Badge>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="sticky right-0 bg-white px-4 py-3 text-right shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.12)]">
                     <UserRowActions
                       userId={u.id}
                       isActive={u.is_active}

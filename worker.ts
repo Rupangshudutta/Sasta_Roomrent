@@ -2,8 +2,8 @@
  * Cloudflare Worker entry point (`main` in wrangler.jsonc).
  *
  * Wraps the OpenNext-generated worker so the same deployment can also answer Cron Triggers:
- * `fetch` is OpenNext's handler unchanged, `scheduled` replaces the Netlify scheduled function
- * `netlify/functions/keep-database-awake.mts`.
+ * `fetch` is OpenNext's handler unchanged, `scheduled` runs the daily Supabase keep-alive
+ * (formerly a Netlify scheduled function).
  *
  * `.open-next/worker.js` only exists after `opennextjs-cloudflare build`, so this file is
  * imported with `@ts-expect-error` (no types; absent before a build) and bundled by Wrangler.

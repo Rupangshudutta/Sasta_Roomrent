@@ -3,8 +3,8 @@ import { logger } from "../logging/logger";
 /**
  * One small read against Supabase so the free-tier project is never paused for inactivity.
  * It was paused on 2026-10-22 and every sign-in and sign-up failed until it was restored by
- * hand. Runs daily from the Cloudflare Cron Trigger in `worker.ts` (and from the Netlify
- * scheduled function until the Netlify site is retired). Delete once Supabase is on a paid plan.
+ * hand. Runs daily from the Cloudflare Cron Trigger in `worker.ts`. Delete once Supabase is on a
+ * paid plan.
  *
  * Takes its config as arguments (not `process.env`) because the Workers `scheduled` handler
  * receives bindings and secrets on `env`. Relative imports only: `worker.ts` is bundled by

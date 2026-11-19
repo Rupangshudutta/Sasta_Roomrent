@@ -25,16 +25,13 @@ import type { RateLimitRule } from "./rate-limit.rules";
 export { rateLimitRules, type RateLimitRule } from "./rate-limit.rules";
 
 /**
- * Client IP as seen by the host: Cloudflare (`cf-connecting-ip`), Netlify while it still
- * serves traffic (`x-nf-client-connection-ip`), then the standard proxy header.
+ * Client IP as seen by Cloudflare (`cf-connecting-ip`, always set at the edge), falling back to
+ * the standard proxy header for local `next start` runs.
  */
 export async function clientIdentifier(): Promise<string> {
   const h = await headers();
   const ip =
-    h.get("cf-connecting-ip") ??
-    h.get("x-nf-client-connection-ip") ??
-    h.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "unknown";
+    h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   return ip;
 }
 

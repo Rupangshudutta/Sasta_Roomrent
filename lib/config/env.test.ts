@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { EnvValidationError, missingForCapability, parsePublicEnv, parseServerEnv } from "./env";
 
 const validPublic = {
-  NEXT_PUBLIC_SITE_URL: "https://sastaroomrent.netlify.app",
+  NEXT_PUBLIC_SITE_URL: "https://sasta-roomrent.rupangshudutta.workers.dev",
   NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
 };
@@ -11,7 +11,7 @@ const validPublic = {
 describe("parsePublicEnv", () => {
   it("accepts a minimal valid configuration", () => {
     const env = parsePublicEnv(validPublic);
-    expect(env.NEXT_PUBLIC_SITE_URL).toBe("https://sastaroomrent.netlify.app");
+    expect(env.NEXT_PUBLIC_SITE_URL).toBe("https://sasta-roomrent.rupangshudutta.workers.dev");
     expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe(validPublic.NEXT_PUBLIC_SUPABASE_URL);
   });
 

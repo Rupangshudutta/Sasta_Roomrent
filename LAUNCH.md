@@ -1,13 +1,12 @@
 # Sasta Room — launch guide
 
 Everything an operator needs to take `Rupangshu-Dev` to production and run day one.
-Secrets are never written here or in chat: they go straight into GitHub and Cloudflare (and Netlify
-until cut-over).
+Secrets are never written here or in chat: they go straight into GitHub and Cloudflare.
 
 ## 1. Environment matrix
 
-Hosting is moving from Netlify to the Cloudflare Worker `sasta-roomrent` (Workers Builds, connected to
-this GitHub repo). Until cut-over is confirmed, Netlify keeps its own copies of these variables.
+Production runs on the Cloudflare Worker `sasta-roomrent` (Workers Builds, connected to this GitHub
+repo); Netlify, the previous host, is retired (section 2, step 9).
 `WORKER_URL` below means `https://sasta-roomrent.rupangshudutta.workers.dev` (Workers & Pages →
 sasta-roomrent → Settings → Domains & Routes), or the custom domain once attached.
 
@@ -28,7 +27,8 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
   (never `vars` in `wrangler.jsonc`); `keep_vars: true` also preserves plain-text ones across deploys.
   The dashboard only accepts them once code is deployed. Set on 2026-11-19 for Production: the three
   `NEXT_PUBLIC_SITE_URL` / `NEXT_PUBLIC_SUPABASE_*` values (health `ok`). The server secrets below are
-  still to add.
+  still to add. Netlify never had them either (both hosts reported `privilegedDatabase` and `email` as
+  missing in `/api/health`), so adding them turns those features on rather than restoring them.
 
 | Variable                                 | CF build | CF runtime secret | GitHub Actions                     | Purpose                                                                                |
 | ---------------------------------------- | -------- | ----------------- | ---------------------------------- | -------------------------------------------------------------------------------------- |
@@ -45,22 +45,18 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
 | `SUPABASE_DB_PASSWORD`                   | —        | —                 | ✅ secret                          | `supabase db push --db-url` in `db-migrate.yml` (via the session pooler)               |
 | `SUPABASE_DB_POOLER_HOST`                | —        | —                 | optional variable                  | Session pooler host; defaults to `aws-0-ap-northeast-1.pooler.supabase.com`            |
 | `SUPABASE_PROJECT_REF`                   | —        | —                 | ✅ variable `zwnfcvpqxdnvdqrdihed` | Target project                                                                         |
-| `SITE_URL`                               | —        | —                 | variable (optional)                | Overrides the smoke-test target                                                        |
-
-Netlify-only, retire with the site: `NETLIFY_NEXT_SKEW_PROTECTION` (`true` since 2026-10-24). No
-Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, step 7.
+| `SITE_URL`                               | —        | —                 | ✅ variable `WORKER_URL`           | Smoke-test target for scheduled runs (set 2026-11-19)                                  |
 
 `/api/health` lists which capability is missing which variable by **name**, never value.
 
 ## 2. One-time setup checklist
 
-1. **Supabase Auth → URL configuration**: Site URL = the production origin; it is still
-   `https://sastaroomrent.netlify.app`, so switch it to `WORKER_URL` (or the custom domain) at cut-over.
-   Redirect URLs (state on 2026-11-19): only `https://sasta-roomrent.rupangshudutta.workers.dev/auth/**`.
-   The app sends sign-up links to `NEXT_PUBLIC_SITE_URL/auth/confirm` and reset links to
-   `…/auth/confirm?next=/reset-password`. Supabase accepts a redirect whose host equals the Site URL's host
-   without any entry, and otherwise matches the allow list against the full URL, query string included;
-   `/auth/**` covers both forms. Netlify has never needed an entry because it is the Site URL. Add
+1. **Supabase Auth → URL configuration**: Site URL = `WORKER_URL` (switched from the Netlify URL on
+   2026-11-19; use the custom domain once one is attached). Redirect URLs: `WORKER_URL/auth/**`. The app
+   sends sign-up links to `NEXT_PUBLIC_SITE_URL/auth/confirm` and reset links to
+   `…/auth/confirm?next=/reset-password`. Supabase accepts any redirect on the Site URL's host and
+   matches other hosts against the allow list using the full URL, query string included, so the
+   `/auth/**` entry keeps the Worker URL working if the Site URL later moves to a custom domain. Add
    `https://<custom-domain>/auth/**` once a domain is attached. PR previews inline the production
    `NEXT_PUBLIC_SITE_URL`, so their auth links land on production and need no entry.
    **Turn email confirmation off (product decision, 2026-10-24)**: Authentication → Sign In / Providers →
@@ -108,16 +104,17 @@ Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, st
    - Config lives in the repo: `wrangler.jsonc` (bindings `ASSETS`, `IMAGES` for `next/image`,
      `WORKER_SELF_REFERENCE`; Smart Placement; observability), `open-next.config.ts` and `worker.ts`.
    - Security headers (HSTS, CSP, frame-ancestors, …) come from `lib/config/security-headers.ts` through
-     `next.config.ts`, and from `public/_headers` for static files. Values are unchanged from `netlify.toml`.
+     `next.config.ts`, and from `public/_headers` for static files. Values are unchanged from the former
+     `netlify.toml`.
    - **Keep-alive**: the Cron Trigger `0 0 * * *` in `wrangler.jsonc` calls `scheduled()` in `worker.ts`,
-     which reads Supabase daily so the free-tier project is not paused (replaces
-     `netlify/functions/keep-database-awake.mts`). Check Settings → Triggers, and look for
+     which reads Supabase daily so the free-tier project is not paused (formerly a Netlify scheduled
+     function). Check Settings → Triggers, and look for
      `keepalive.ok` in the logs. Delete it after moving Supabase to a paid plan.
    - **Images**: `/_next/image` uses the Cloudflare Images binding (free: 5,000 unique transformations a
      month). If that quota becomes a problem, set `images.unoptimized: true` in `next.config.ts` and
      remove the `images` binding.
    - **Plan limit**: the gzipped Worker must stay under 3 MiB on the Free plan (2.2 MiB on 2026-11-19).
-   - **Server Actions skew**: Netlify's `NETLIFY_NEXT_SKEW_PROTECTION` has no switched-on equivalent here.
+   - **Server Actions skew**: no skew protection is switched on (Netlify had `NETLIFY_NEXT_SKEW_PROTECTION`).
      OpenNext has _experimental_ skew protection that routes old tabs to the worker version that rendered
      them: `cloudflare.skewProtection.enabled` in `open-next.config.ts`, `deploymentId: getDeploymentId()`
      in `next.config.ts`, `assets.run_worker_first: true`, preview URLs on, and secrets `CF_WORKER_NAME`,
@@ -127,12 +124,13 @@ Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, st
 8. **DNS / custom domain** (when ready): Workers & Pages → sasta-roomrent → Settings → Domains & Routes →
    Add → Custom domain. The zone must be on this Cloudflare account; Cloudflare creates the DNS record and
    certificate. Then update `NEXT_PUBLIC_SITE_URL` (build and runtime), the Supabase Auth URLs (step 1),
-   the Razorpay webhook (step 4) and the GitHub variable `SITE_URL`. The Netlify-era cache-bypass page
-   rules are not needed: the worker is the origin and dynamic routes send `private, no-store`.
-9. **Netlify cut-over** (operator decision): the Worker has served production since 2026-11-19 (smoke
-   checks green). Add the server secrets (section 1) and switch the Supabase Site URL to the Worker
-   (step 1) first, since password-reset links fall back to the Site URL. Then delete the Netlify site
-   yourself and remove `netlify.toml` and `netlify/` from the repo.
+   the Razorpay webhook (step 4) and the GitHub variable `SITE_URL`. No cache-bypass rules
+   are needed: the worker is the origin and dynamic routes send `private, no-store`.
+9. **Netlify (previous host)**: retired on 2026-11-19. `netlify.toml` and `netlify/` are gone, the
+   Supabase Site URL points at the Worker (step 1) and scheduled smoke runs target `SITE_URL`. Delete the
+   Netlify project `sastaroomrent` (Netlify → Project configuration → General → Danger zone) if it still
+   exists: its five variables were public values or flags that already exist on the Worker, so nothing
+   needs copying.
 
 ### Current state of the live database (2026-10-02)
 
@@ -146,7 +144,7 @@ Cloudflare equivalent is switched on; see "Server Actions skew" in section 2, st
 - 2026-10-22 18:07 → 2026-10-23 11:15 UTC: the free-tier project was paused for inactivity and every
   sign-in and sign-up failed until it was restored by hand. Nothing kept it busy: `smoke.yml` is not
   on the default branch (`main`), and GitHub only runs schedules from there. The keep-alive function
-  (step 7) covers this now (Cloudflare Cron Trigger; the Netlify scheduled function until cut-over).
+  (step 7) covers this now with a Cloudflare Cron Trigger.
 - 2026-10-23: the first form sign-up (a tenant) was created, but the built-in sender's confirmation
   email never arrived. 2026-10-24: decided to turn email confirmation off (step 1); that account was
   confirmed by hand. Accounts created while confirmation is on stay unconfirmed until confirmed the same way

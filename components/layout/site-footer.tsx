@@ -1,7 +1,7 @@
 import type { Route } from "next";
-import { Home } from "lucide-react";
 import Link from "next/link";
 
+import { LogoMark } from "@/components/brand/logo-mark";
 import { FacebookIcon, InstagramIcon, LinkedinIcon, XIcon } from "@/components/icons/social";
 import { getPlatformSettings } from "@/features/catalog/queries";
 import { footerNav } from "@/lib/config/site";
@@ -24,7 +24,7 @@ export async function SiteFooter() {
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-4">
             <p className="flex items-center gap-2 text-xl font-bold">
-              <Home className="h-5 w-5" aria-hidden />
+              <LogoMark className="h-7 w-7" />
               {settings.platform_name}
             </p>
             <p className="mt-4 text-sm/6 text-white/70">

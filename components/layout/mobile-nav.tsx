@@ -7,7 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
 
-import { signOutAction } from "@/features/auth/actions";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
 
 type MobileNavProps = {
   items: ReadonlyArray<{ href: Route; label: string }>;
@@ -65,14 +65,13 @@ export function MobileNav({ items, user }: MobileNavProps) {
                 >
                   My dashboard
                 </Link>
-                <form action={signOutAction} className="flex-1">
-                  <button
-                    type="submit"
-                    className="rounded-pill w-full border border-white/70 px-4 py-2 text-sm font-medium"
-                  >
-                    Logout
-                  </button>
-                </form>
+                <SignOutButton
+                  formClassName="flex-1"
+                  variant="outline"
+                  size="sm"
+                  fullWidth
+                  className="h-auto border-white/70 bg-transparent py-2 text-white hover:bg-white/15"
+                />
               </>
             ) : (
               <>

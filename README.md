@@ -50,6 +50,21 @@ sasta-room/
 └── package.json
 ```
 
+## Brand Assets
+
+The Sasta Room mark (a house with a rupee inside, brand red `#EE2E24`) is our own; nothing from the
+Next.js/Vercel starter is shipped.
+
+| File                             | Used for                                                   |
+| -------------------------------- | ---------------------------------------------------------- |
+| `app/icon.svg`                   | Source drawing; browser tab icon (Next.js file convention) |
+| `app/favicon.ico`                | 16/32/48 px fallback icon, generated from `app/icon.svg`   |
+| `app/apple-icon.png`             | 180 px iOS home-screen icon, generated from `app/icon.svg` |
+| `components/brand/logo-mark.tsx` | Inline logo in the header, dashboard bar and footer        |
+
+If you change the drawing, update `app/icon.svg` and `logo-mark.tsx` together, then regenerate the
+`.ico` and `.png` from the SVG (e.g. with `sharp`, which is already installed).
+
 ## Core Flow
 
 ```text

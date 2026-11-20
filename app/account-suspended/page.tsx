@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { signOutAction } from "@/features/auth/actions";
-import { Button } from "@/components/ui/button";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
 
 export const metadata: Metadata = { title: "Account suspended" };
 
@@ -17,11 +16,7 @@ export default function AccountSuspendedPage() {
         </Link>
         .
       </p>
-      <form action={signOutAction}>
-        <Button type="submit" variant="outline">
-          Sign out
-        </Button>
-      </form>
+      <SignOutButton label="Sign out" variant="outline" />
     </main>
   );
 }

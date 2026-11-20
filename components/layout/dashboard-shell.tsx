@@ -1,9 +1,9 @@
-import { Bell, Home, LogOut } from "lucide-react";
+import { Bell } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
-import { signOutAction } from "@/features/auth/actions";
+import { LogoMark } from "@/components/brand/logo-mark";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { getUnreadNotificationCount } from "@/features/notifications/queries";
 import type { CurrentUser } from "@/lib/auth/session";
 import { dashboardNav } from "@/lib/config/dashboard-nav";
@@ -37,7 +37,7 @@ export async function DashboardShell({ user, area, children }: DashboardShellPro
       <header className="from-brand to-primary bg-gradient-to-r text-white">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2 text-lg font-bold">
-            <Home className="h-5 w-5" aria-hidden />
+            <LogoMark variant="inverse" className="h-7 w-7" />
             Sasta Room
             <span className="rounded-pill ml-2 bg-white/15 px-2.5 py-0.5 text-xs font-medium">
               {nav.areaLabel}
@@ -62,17 +62,14 @@ export async function DashboardShell({ user, area, children }: DashboardShellPro
               </p>
               <p className="text-xs opacity-80">{roleLabel[user.role]}</p>
             </div>
-            <form action={signOutAction}>
-              <Button
-                type="submit"
-                variant="ghost"
-                size="sm"
-                className="text-white hover:bg-white/15"
-              >
-                <LogOut className="h-4 w-4" aria-hidden />
-                <span className="hidden sm:inline">Sign out</span>
-              </Button>
-            </form>
+            <SignOutButton
+              label="Sign out"
+              showIcon
+              labelClassName="hidden sm:inline"
+              variant="ghost"
+              size="sm"
+              className="text-white hover:bg-white/15"
+            />
           </div>
         </div>
       </header>

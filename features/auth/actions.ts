@@ -2,6 +2,8 @@
 
 import type { Route } from "next";
 
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { fail, formDataToObject, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
@@ -116,9 +118,24 @@ export async function loginAction(
   redirect(safeNextPath(parsed.data.next, homePathForRole(user.role)) as Route);
 }
 
+/**
+ * Signs out this device only (`scope: "local"`): logging out on a phone should
+ * not end the laptop session too. If Supabase cannot remove the session (e.g. a
+ * network error reading it), the auth cookies are deleted by hand so the user is
+ * never left half signed in. `revalidatePath` drops every cached RSC payload so
+ * no signed-in UI survives in the client router cache.
+ */
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) {
+    logger.warn("auth.signOut failed", { code: error.code ?? null, status: error.status ?? null });
+    const cookieStore = await cookies();
+    for (const { name } of cookieStore.getAll()) {
+      if (name.startsWith("sb-") && name.includes("-auth-token")) cookieStore.delete(name);
+    }
+  }
+  revalidatePath("/", "layout");
   redirect("/");
 }
 

@@ -1,8 +1,9 @@
-import { Home, LogIn, UserPlus } from "lucide-react";
+import { LogIn, UserPlus } from "lucide-react";
 import Link from "next/link";
 
-import { Button, ButtonLink } from "@/components/ui/button";
-import { signOutAction } from "@/features/auth/actions";
+import { LogoMark } from "@/components/brand/logo-mark";
+import { ButtonLink } from "@/components/ui/button";
+import { SignOutButton } from "@/features/auth/components/sign-out-button";
 import { getCurrentUser, homePathForRole } from "@/lib/auth/session";
 import { mainNav } from "@/lib/config/site";
 
@@ -20,7 +21,7 @@ export async function SiteHeader() {
     <header className="from-brand to-primary sticky top-0 z-40 bg-gradient-to-r text-white shadow-[0_2px_10px_rgba(0,0,0,0.1)]">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4">
         <Link href="/" className="flex items-center gap-2 text-xl font-bold">
-          <Home className="h-6 w-6" aria-hidden />
+          <LogoMark variant="inverse" />
           Sasta Room
         </Link>
 
@@ -47,16 +48,11 @@ export async function SiteHeader() {
               >
                 Hi, {user.firstName}
               </ButtonLink>
-              <form action={signOutAction}>
-                <Button
-                  type="submit"
-                  variant="outline"
-                  size="sm"
-                  className="border-white/70 bg-transparent text-white hover:bg-white/15"
-                >
-                  Logout
-                </Button>
-              </form>
+              <SignOutButton
+                variant="outline"
+                size="sm"
+                className="border-white/70 bg-transparent text-white hover:bg-white/15"
+              />
             </>
           ) : (
             <>

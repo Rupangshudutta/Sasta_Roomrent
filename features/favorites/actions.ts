@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { mapDatabaseError } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRpcClient } from "@/lib/supabase/service-rpc";
+import { isUuid } from "@/lib/utils/uuid";
 
 export type ToggleFavoriteResult = ActionResult<{ saved: boolean }>;
 
@@ -50,7 +51,7 @@ export async function setFavoriteAction(
  * service-role only (migration 0023) and only counts approved listings.
  */
 export async function recordListingViewAction(propertyId: string): Promise<void> {
-  if (!/^[0-9a-f-]{36}$/i.test(propertyId)) return;
+  if (!isUuid(propertyId)) return;
   const supabase = await createServiceRpcClient();
   const { error } = await supabase.rpc("increment_property_view", { p_property_id: propertyId });
   if (error) console.error("listing.view failed", { code: error.code });

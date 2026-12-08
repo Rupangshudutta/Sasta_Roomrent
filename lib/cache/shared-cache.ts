@@ -52,9 +52,7 @@ export function sharedCache<Args extends unknown[], T>(
 
     if (entry && age < ttlMs) return entry.value as T;
     if (entry && age < 2 * ttlMs) {
-      if (!loads.has(key)) {
-        runInBackground(load(key, () => fn(...args), tags).catch(() => undefined));
-      }
+      if (!loads.has(key)) load(key, () => fn(...args), tags).catch(() => undefined);
       return entry.value as T;
     }
     return load(key, () => fn(...args), tags);
@@ -97,6 +95,10 @@ function load<T>(key: string, run: () => Promise<T>, tags: readonly string[]): P
     },
   );
   loads.set(key, { promise, startedAt, tags });
+  // Other requests may await this load, but on Workers its fetch belongs to the request that
+  // started it. Keeping it alive past that request (also for background refreshes) means a
+  // disconnecting client cannot cancel a load that someone else is waiting for.
+  runInBackground(promise.catch(() => undefined));
   return promise;
 }
 
@@ -111,7 +113,7 @@ function store(key: string, entry: Entry): void {
 }
 
 /**
- * Keeps a background refresh alive after the response is sent (`after` maps to the Worker's
+ * Keeps a load alive after the response is sent (`after` maps to the Worker's
  * `waitUntil` on Cloudflare). Outside a request scope, e.g. in unit tests, the promise simply
  * runs on its own.
  */

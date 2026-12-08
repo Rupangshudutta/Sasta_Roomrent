@@ -48,8 +48,10 @@ jobs:
         run: |
           body=$(curl -sS --max-time 20 "$SITE_URL/api/health") || {
             echo "::error::$SITE_URL/api/health is unreachable. Rerun with skip_app_check only if the site is down on purpose."; exit 1; }
-          echo "$body" | python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin)["capabilities"]["privilegedDatabase"]["ok"] else 1)' || {
-            echo "::error::The live app has no SUPABASE_SECRET_KEY. Add it in Cloudflare (Workers & Pages -> sasta-roomrent -> Settings -> Variables and Secrets, type Secret), then rerun."; exit 1; }
+          # privilegedDatabase (top level) is a real query with the key, so a wrong or rotated key
+          # fails here too; capabilities.privilegedDatabase only says the variable is set.
+          echo "$body" | python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin).get("privilegedDatabase", {}).get("ok") else 1)' || {
+            echo "::error::The live app's SUPABASE_SECRET_KEY is missing or does not work ($SITE_URL/api/health -> privilegedDatabase). Set it in Cloudflare (Workers & Pages -> sasta-roomrent -> Settings -> Variables and Secrets, type Secret), redeploy, then rerun."; exit 1; }
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:

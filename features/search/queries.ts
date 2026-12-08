@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { listingCardSelect, type ListingCard } from "@/features/listings/queries";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/utils/uuid";
 import type { Database } from "@/types/database.types";
 
 import { SEARCH_PAGE_SIZE, type SearchFilter } from "./schema";
@@ -119,7 +120,7 @@ export type PublicReview = Database["public"]["Views"]["public_reviews"]["Row"];
 
 /** Listing detail. RLS returns approved rows to everyone and own rows to the owner/admin. */
 export const getPublicListing = cache(async (id: string): Promise<PublicListing | null> => {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  if (!isUuid(id)) return null;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("properties")

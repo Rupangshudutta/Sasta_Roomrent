@@ -48,16 +48,18 @@ export async function checkRateLimit(rule: RateLimitRule, subject?: string): Pro
   const who = subject ?? (await clientIdentifier());
   const key = `${rule.scope}:${createHash("sha256").update(who).digest("hex").slice(0, 32)}`;
   const supabase = await createServiceRpcClient();
-  const { data, error } = await supabase.rpc("consume_rate_limit", {
+  const { data, error, status } = await supabase.rpc("consume_rate_limit", {
     p_key: key,
     p_limit: rule.limit,
     p_window_seconds: rule.windowSeconds,
   });
   if (error) {
-    // 42501 = the RPC is service-role only (0023) but SUPABASE_SECRET_KEY is missing:
-    // a misconfiguration that silently disables rate limiting, so log it as an error.
-    const log = error.code === "42501" ? logger.error : logger.warn;
-    log("rate_limit.unavailable", { scope: rule.scope, code: error.code });
+    // 42501 = the RPC is service-role only (0023) but SUPABASE_SECRET_KEY is missing; 401/403 =
+    // the key is wrong or rotated. Either misconfiguration silently disables rate limiting, so
+    // log it as an error rather than a transient warning.
+    const misconfigured = error.code === "42501" || status === 401 || status === 403;
+    const log = misconfigured ? logger.error : logger.warn;
+    log("rate_limit.unavailable", { scope: rule.scope, code: error.code, status });
     return true;
   }
   if (data === false) logger.warn("rate_limit.exceeded", { scope: rule.scope });

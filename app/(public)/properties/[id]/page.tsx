@@ -26,6 +26,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { furnishingLabels, genderPreferenceLabels, propertyTypeLabels } from "@/lib/config/site";
 import { primaryPhotoPath, propertyPhotoUrl } from "@/lib/supabase/storage";
 import { formatDate, formatInr } from "@/lib/utils/format";
+import { isUuid } from "@/lib/utils/uuid";
 
 export async function generateMetadata({
   params,
@@ -288,10 +289,6 @@ export default async function ListingDetailPage({ params }: PageProps<"/properti
       </Suspense>
     </div>
   );
-}
-
-function isUuid(value: string): boolean {
-  return /^[0-9a-f-]{36}$/i.test(value);
 }
 
 async function OwnerCard({ ownerId }: { ownerId: string }) {

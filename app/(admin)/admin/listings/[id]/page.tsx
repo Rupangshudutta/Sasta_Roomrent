@@ -71,7 +71,7 @@ export default async function AdminListingDetailPage({
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-6">
           <Card>
             <CardHeader title={`Photos (${photos.length})`} />
@@ -162,7 +162,7 @@ export default async function AdminListingDetailPage({
                   <p className="text-muted text-xs font-medium tracking-wide uppercase">
                     Description
                   </p>
-                  <p className="mt-1 whitespace-pre-wrap">{listing.description}</p>
+                  <p className="mt-1 wrap-break-word whitespace-pre-wrap">{listing.description}</p>
                 </div>
               ) : null}
               <BillsAndRules listing={listing} />
@@ -317,7 +317,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-muted text-xs font-medium tracking-wide uppercase">{label}</dt>
-      <dd>{value}</dd>
+      <dd className="wrap-anywhere">{value}</dd>
     </div>
   );
 }

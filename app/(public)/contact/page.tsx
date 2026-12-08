@@ -107,7 +107,7 @@ export default async function ContactPage() {
         </ul>
       </section>
 
-      <section className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-16 lg:grid-cols-[3fr_2fr]">
+      <section className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-8 px-4 py-16 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="rounded-[20px] bg-white p-6 shadow-[0_10px_30px_rgba(0,0,0,0.06)] sm:p-10">
           <h2 className="text-2xl font-bold">Send Us a Message</h2>
           <p className="text-muted mt-1 mb-6">

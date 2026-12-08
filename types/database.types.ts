@@ -33,12 +33,6 @@ export type Database = {
       foreignKeyName: "audit_log_actor_id_fkey"
       columns: ["actor_id"]
 isOneToOne: false
-      referencedRelation: "owner_public_profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "audit_log_actor_id_fkey"
-      columns: ["actor_id"]
-isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -58,12 +52,6 @@ isOneToOne: false
       foreignKeyName: "bookings_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
-      referencedRelation: "owner_public_profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "bookings_owner_id_fkey"
-      columns: ["owner_id"]
-isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
@@ -71,12 +59,6 @@ isOneToOne: false
       columns: ["property_id"]
 isOneToOne: false
       referencedRelation: "properties"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "bookings_tenant_id_fkey"
-      columns: ["tenant_id"]
-isOneToOne: false
-      referencedRelation: "owner_public_profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "bookings_tenant_id_fkey"
@@ -114,12 +96,6 @@ isOneToOne: false
       foreignKeyName: "contact_messages_handled_by_fkey"
       columns: ["handled_by"]
 isOneToOne: false
-      referencedRelation: "owner_public_profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "contact_messages_handled_by_fkey"
-      columns: ["handled_by"]
-isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -140,12 +116,6 @@ isOneToOne: false
       columns: ["property_id"]
 isOneToOne: false
       referencedRelation: "properties"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "favorites_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
-      referencedRelation: "owner_public_profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "favorites_user_id_fkey"
@@ -195,12 +165,6 @@ isOneToOne: false
       foreignKeyName: "notifications_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
-      referencedRelation: "owner_public_profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "notifications_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -217,12 +181,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "owner_profiles_user_id_fkey"
-      columns: ["user_id"]
-isOneToOne: true
-      referencedRelation: "owner_public_profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "owner_profiles_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: true
@@ -258,31 +216,13 @@ isOneToOne: true
       foreignKeyName: "payments_booking_id_fkey"
       columns: ["booking_id"]
 isOneToOne: false
-      referencedRelation: "booking_party_names"
-      referencedColumns: ["booking_id"]
-    },{
-      foreignKeyName: "payments_booking_id_fkey"
-      columns: ["booking_id"]
-isOneToOne: false
       referencedRelation: "bookings"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "payments_payee_id_fkey"
       columns: ["payee_id"]
 isOneToOne: false
-      referencedRelation: "owner_public_profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payments_payee_id_fkey"
-      columns: ["payee_id"]
-isOneToOne: false
       referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payments_payer_id_fkey"
-      columns: ["payer_id"]
-isOneToOne: false
-      referencedRelation: "owner_public_profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "payments_payer_id_fkey"
@@ -333,12 +273,6 @@ isOneToOne: false
       foreignKeyName: "properties_approved_by_fkey"
       columns: ["approved_by"]
 isOneToOne: false
-      referencedRelation: "owner_public_profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "properties_approved_by_fkey"
-      columns: ["approved_by"]
-isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
@@ -353,12 +287,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "city_listing_stats"
       referencedColumns: ["city_id"]
-    },{
-      foreignKeyName: "properties_owner_id_fkey"
-      columns: ["owner_id"]
-isOneToOne: false
-      referencedRelation: "owner_public_profiles"
-      referencedColumns: ["id"]
     },{
       foreignKeyName: "properties_owner_id_fkey"
       columns: ["owner_id"]
@@ -439,12 +367,6 @@ isOneToOne: false
       foreignKeyName: "reviews_booking_id_fkey"
       columns: ["booking_id"]
 isOneToOne: false
-      referencedRelation: "booking_party_names"
-      referencedColumns: ["booking_id"]
-    },{
-      foreignKeyName: "reviews_booking_id_fkey"
-      columns: ["booking_id"]
-isOneToOne: false
       referencedRelation: "bookings"
       referencedColumns: ["id"]
     },{
@@ -452,12 +374,6 @@ isOneToOne: false
       columns: ["property_id"]
 isOneToOne: false
       referencedRelation: "properties"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "reviews_tenant_id_fkey"
-      columns: ["tenant_id"]
-isOneToOne: false
-      referencedRelation: "owner_public_profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "reviews_tenant_id_fkey"
@@ -521,13 +437,7 @@ isOneToOne: false
                     "comment": string | null,"created_at": string | null,"id": string | null,"property_id": string | null,"rating": number | null,"reviewer_first_name": string | null,"reviewer_last_initial": string | null,"title": string | null
                   }
                   Relationships: [
-                    {
-      foreignKeyName: "reviews_property_id_fkey"
-      columns: ["property_id"]
-isOneToOne: false
-      referencedRelation: "properties"
-      referencedColumns: ["id"]
-    }
+                    
                   ]
                 }
           }

@@ -104,8 +104,12 @@ export default async function ListingDetailPage({ params }: PageProps<"/properti
         <span className="text-ink">{listing.locality}</span>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
-        <div className="space-y-8">
+      {/* minmax(0, …) on every track, phones included: a bare `3fr` (or the implicit mobile
+          column) cannot shrink below its widest content, so 10 photo thumbnails or one long
+          word in the description used to widen the left column and crush the price card.
+          Now the thumbnail strip scrolls and long words wrap inside their column. */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="space-y-8 wrap-break-word">
           <PhotoGallery photos={listing.photos} title={listing.title} />
 
           <section>

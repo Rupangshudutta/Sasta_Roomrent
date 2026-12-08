@@ -1,8 +1,8 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
 import { cache } from "react";
 
+import { sharedCache } from "@/lib/cache/shared-cache";
 import { createPublicClient, PUBLIC_DATA_TAG } from "@/lib/supabase/public";
 import type { Database } from "@/types/database.types";
 
@@ -48,7 +48,8 @@ export const getFeaturedListings = cache(async (limit = 6): Promise<ListingCard[
   }
 });
 
-const featuredListings = unstable_cache(
+const featuredListings = sharedCache(
+  ["listings", "featured"],
   async (limit: number): Promise<ListingCard[]> => {
     const { data, error } = await createPublicClient()
       .from("properties")
@@ -60,8 +61,7 @@ const featuredListings = unstable_cache(
     if (error) throw Object.assign(new Error("featured listings failed"), { code: error.code });
     return data as unknown as ListingCard[];
   },
-  ["listings", "featured"],
-  { revalidate: 60, tags: [PUBLIC_DATA_TAG] },
+  { ttlSeconds: 60, tags: [PUBLIC_DATA_TAG] },
 );
 
 export const getApprovedListingCount = cache(async (): Promise<number> => {
@@ -72,7 +72,8 @@ export const getApprovedListingCount = cache(async (): Promise<number> => {
   }
 });
 
-const approvedListingCount = unstable_cache(
+const approvedListingCount = sharedCache(
+  ["listings", "approved-count"],
   async (): Promise<number> => {
     const { count, error } = await createPublicClient()
       .from("properties")
@@ -81,6 +82,5 @@ const approvedListingCount = unstable_cache(
     if (error) throw new Error("listing count failed");
     return count ?? 0;
   },
-  ["listings", "approved-count"],
-  { revalidate: 60, tags: [PUBLIC_DATA_TAG] },
+  { ttlSeconds: 60, tags: [PUBLIC_DATA_TAG] },
 );

@@ -584,6 +584,9 @@ isOneToOne: false
 "request_city":
 { Args: { "p_name": string,"p_state": string }; Returns: number
                            },
+"search_listing_cards":
+{ Args: { "p_amenities"?: (string)[],"p_city"?: string,"p_furnishing"?: (Database["public"]['Enums']["furnishing"])[],"p_gender"?: Database["public"]['Enums']["gender_preference"],"p_limit"?: number,"p_max_rent"?: number,"p_min_rating"?: number,"p_min_rent"?: number,"p_offset"?: number,"p_q"?: string,"p_sort"?: string,"p_types"?: (Database["public"]['Enums']["property_type"])[] }; Returns: Json
+                           },
 "search_properties":
 { Args: { "p_amenities"?: (string)[],"p_city"?: string,"p_furnishing"?: (Database["public"]['Enums']["furnishing"])[],"p_gender"?: Database["public"]['Enums']["gender_preference"],"p_limit"?: number,"p_max_rent"?: number,"p_min_rating"?: number,"p_min_rent"?: number,"p_offset"?: number,"p_q"?: string,"p_sort"?: string,"p_types"?: (Database["public"]['Enums']["property_type"])[] }; Returns: {
               "property_id": string,"total_count": number

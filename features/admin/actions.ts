@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 
 import { fail, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
 import { getCurrentUser } from "@/lib/auth/session";
+import { invalidateSharedCache } from "@/lib/cache/shared-cache";
 import { publicEnv } from "@/lib/config/public-env";
 import { sendEmail } from "@/lib/email/send";
 import {
@@ -31,6 +32,8 @@ async function requireAdmin() {
 }
 
 function revalidateModeration(listingId?: string) {
+  // Featured listings, counts, city stats and (0020) owner-added cities depend on moderation.
+  invalidateSharedCache(PUBLIC_DATA_TAG);
   revalidatePath("/admin");
   revalidatePath("/admin/listings");
   if (listingId) {
@@ -68,10 +71,8 @@ export async function approveListingAction(listingId: string): Promise<ActionRes
     const mapped = mapDatabaseError(error, "admin.approve");
     return fail(mapped.code, mapped.message);
   }
+  // Also drops the cached city lists: approval can activate an owner-added city (0020).
   revalidateModeration(listingId);
-  // Approval can activate an owner-added city (migration 0020); refresh the cached
-  // city lists so it shows up in search filters and pickers straight away.
-  updateTag(PUBLIC_DATA_TAG);
 
   const contact = await ownerContact(listingId);
   if (contact.email) {

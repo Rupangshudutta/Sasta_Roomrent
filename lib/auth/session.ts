@@ -19,31 +19,43 @@ export type CurrentUser = {
 };
 
 /**
+ * Verified JWT claims for this request, or null. With the project's asymmetric (ECC) signing
+ * key, `getClaims()` checks the signature locally against the cached JWKS, so this costs no
+ * database round trip. proxy.ts has already refreshed an expiring token before rendering.
+ */
+const getVerifiedClaims = cache(async (): Promise<{ sub: string; email?: unknown } | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  if (error || !data?.claims.sub) return null;
+  return { sub: data.claims.sub, email: data.claims.email };
+});
+
+/**
  * The signed-in user for the current request, or null.
  *
  * - `getClaims()` verifies the JWT signature (not just decodes it), so the `sub`
  *   can be trusted. We never use `getSession()` for authorization.
- * - The profile row is read under RLS ("profiles: read own"), so a user can only
- *   ever resolve their own role here.
+ * - The profile row is read under RLS ("profiles: read own or admin") by the verified
+ *   `sub`, so a user can only ever resolve their own role here.
  * - `cache()` dedupes the lookup within one render tree, so layouts, pages and
  *   components can all call this without extra round trips.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
-  if (error || !data?.claims.sub) return null;
+  const claims = await getVerifiedClaims();
+  if (!claims) return null;
 
+  const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, role, first_name, last_name, phone, avatar_url, is_active")
-    .eq("id", data.claims.sub)
+    .eq("id", claims.sub)
     .maybeSingle();
 
   if (!profile) return null;
 
   return {
     id: profile.id,
-    email: typeof data.claims.email === "string" ? data.claims.email : null,
+    email: typeof claims.email === "string" ? claims.email : null,
     role: profile.role,
     firstName: profile.first_name,
     lastName: profile.last_name,
@@ -51,6 +63,16 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     avatarUrl: profile.avatar_url,
     isActive: profile.is_active,
   };
+});
+
+/**
+ * The signed-in user's id without loading the profile. Use it when RLS does the scoping
+ * (favorites, notifications) so those queries can run in parallel with getCurrentUser()
+ * instead of after it.
+ */
+export const getAuthUserId = cache(async (): Promise<string | null> => {
+  const claims = await getVerifiedClaims();
+  return claims?.sub ?? null;
 });
 
 /** Where a role lands after login. */

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database.types";
 
 import { SEARCH_PAGE_SIZE, type SearchFilter } from "./schema";
+import { parseSearchPage } from "./search-page";
 
 export type SearchResult = {
   listings: ListingCard[];
@@ -15,16 +16,21 @@ export type SearchResult = {
   pageSize: number;
 };
 
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+type SearchArgs = Database["public"]["Functions"]["search_properties"]["Args"];
+
+/** PostgREST's code for a function that is not in its schema cache, i.e. does not exist. */
+const FUNCTION_NOT_FOUND = "PGRST202";
+
 /**
- * Two round trips by design: the SQL function returns the ordered ids and the
- * total (it owns ranking and the all-amenities rule), then one select hydrates
- * the cards with their joins. Order from the function is preserved.
+ * One round trip: search_listing_cards() (migration 0025) runs search_properties(), which
+ * owns filtering, ranking and the all-amenities rule, and returns that page's cards in its
+ * order together with the total. Each extra round trip to the database costs 0.3-0.45 s
+ * from the Worker today, so the former ids-then-hydrate pair was a whole wave of waiting.
  */
 export const searchListings = cache(async (filter: SearchFilter): Promise<SearchResult> => {
   const supabase = await createClient();
-  const offset = (filter.page - 1) * SEARCH_PAGE_SIZE;
-
-  const { data: hits, error } = await supabase.rpc("search_properties", {
+  const args: SearchArgs = {
     p_q: filter.q || undefined,
     p_city: filter.city || undefined,
     p_types: filter.type.length ? filter.type : undefined,
@@ -36,17 +42,49 @@ export const searchListings = cache(async (filter: SearchFilter): Promise<Search
     p_min_rating: filter.minRating,
     p_sort: filter.sort,
     p_limit: SEARCH_PAGE_SIZE,
-    p_offset: offset,
+    p_offset: (filter.page - 1) * SEARCH_PAGE_SIZE,
+  };
+  const result = (listings: ListingCard[], total: number): SearchResult => ({
+    listings,
+    total,
+    page: filter.page,
+    pageSize: SEARCH_PAGE_SIZE,
   });
 
+  const { data, error } = await supabase.rpc("search_listing_cards", args);
+  if (error?.code === FUNCTION_NOT_FOUND) {
+    // Rollout guard: this code can go live before migration 0025 reaches the database (the
+    // Worker deploys on merge, migrations are applied by hand). Remove once every
+    // environment has applied 0025.
+    console.warn("search.cards_rpc_missing", { fallback: "two_step" });
+    const { listings, total } = await searchInTwoSteps(supabase, args);
+    return result(listings, total);
+  }
   if (error) {
     console.error("search.searchListings failed", { code: error.code });
-    return { listings: [], total: 0, page: filter.page, pageSize: SEARCH_PAGE_SIZE };
+    return result([], 0);
+  }
+  const page = parseSearchPage(data);
+  if (!page) {
+    console.error("search.searchListings unexpected payload", { code: "shape" });
+    return result([], 0);
+  }
+  return result(page.items, page.total);
+});
+
+/** The pre-0025 path: ranked ids from search_properties(), then that page's cards. */
+async function searchInTwoSteps(
+  supabase: ServerClient,
+  args: SearchArgs,
+): Promise<{ listings: ListingCard[]; total: number }> {
+  const { data: hits, error } = await supabase.rpc("search_properties", args);
+  if (error) {
+    console.error("search.searchListings failed", { code: error.code });
+    return { listings: [], total: 0 };
   }
   const ids = (hits ?? []).map((h) => h.property_id);
   const total = Number(hits?.[0]?.total_count ?? 0);
-  if (ids.length === 0)
-    return { listings: [], total, page: filter.page, pageSize: SEARCH_PAGE_SIZE };
+  if (ids.length === 0) return { listings: [], total };
 
   const { data: rows, error: rowsError } = await supabase
     .from("properties")
@@ -54,12 +92,12 @@ export const searchListings = cache(async (filter: SearchFilter): Promise<Search
     .in("id", ids);
   if (rowsError) {
     console.error("search.hydrate failed", { code: rowsError.code });
-    return { listings: [], total, page: filter.page, pageSize: SEARCH_PAGE_SIZE };
+    return { listings: [], total };
   }
   const byId = new Map((rows as unknown as ListingCard[]).map((r) => [r.id, r]));
   const listings = ids.map((id) => byId.get(id)).filter((r): r is ListingCard => Boolean(r));
-  return { listings, total, page: filter.page, pageSize: SEARCH_PAGE_SIZE };
-});
+  return { listings, total };
+}
 
 type PropertyRow = Database["public"]["Tables"]["properties"]["Row"];
 

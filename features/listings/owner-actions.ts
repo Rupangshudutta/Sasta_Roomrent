@@ -5,8 +5,10 @@ import { redirect } from "next/navigation";
 
 import { fail, formDataToObject, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
 import { getCurrentUser } from "@/lib/auth/session";
+import { invalidateSharedCache } from "@/lib/cache/shared-cache";
 import { checkRateLimit, rateLimitedMessage, rateLimitRules } from "@/lib/security/rate-limit";
 import { mapDatabaseError } from "@/lib/supabase/errors";
+import { PUBLIC_DATA_TAG } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { PROPERTY_PHOTOS_BUCKET } from "@/lib/supabase/storage";
 
@@ -108,6 +110,8 @@ async function resolveCityId(
 }
 
 function revalidateListing(id: string) {
+  // Featured cards, counts and city stats are cached across requests (sharedCache).
+  invalidateSharedCache(PUBLIC_DATA_TAG);
   revalidatePath("/owner");
   revalidatePath("/owner/properties");
   revalidatePath(`/owner/properties/${id}`);

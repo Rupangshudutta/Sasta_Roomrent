@@ -30,22 +30,23 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
   still to add. Netlify never had them either (both hosts reported `privilegedDatabase` and `email` as
   missing in `/api/health`), so adding them turns those features on rather than restoring them.
 
-| Variable                                 | CF build | CF runtime secret | GitHub Actions                     | Purpose                                                                                |
-| ---------------------------------------- | -------- | ----------------- | ---------------------------------- | -------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL`                   | ✅       | ✅                | ✅ variable                        | Absolute URLs in emails, sitemap, auth redirects (`WORKER_URL` / custom domain)        |
-| `NEXT_PUBLIC_SUPABASE_URL`               | ✅       | ✅                | ✅ variable                        | Supabase project URL                                                                   |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`   | ✅       | ✅                | ✅ variable                        | Anon key; safe in the browser, RLS applies                                             |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID`            | ✅       | ✅                | —                                  | Same key id, used by Checkout.js                                                       |
-| `SUPABASE_SECRET_KEY`                    | —        | ✅                | —                                  | Service role, only in `lib/supabase/admin.ts` (webhook, payments, admin RPC fallbacks) |
-| `PAYMENTS_ENABLED`                       | —        | ✅ `false`        | —                                  | Master switch for the booking-token flow (until KYC)                                   |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | —        | ✅                | —                                  | Order creation + checkout signature                                                    |
-| `RAZORPAY_WEBHOOK_SECRET`                | —        | ✅                | —                                  | Webhook HMAC                                                                           |
-| `RESEND_API_KEY`, `EMAIL_FROM`           | —        | ✅                | —                                  | Transactional email (best-effort; app works without)                                   |
-| `NOTIFY_EMAIL`                           | —        | ✅                | —                                  | Where contact-form enquiries go (falls back to `platform_settings.support_email`)      |
-| `SUPABASE_DB_PASSWORD`                   | —        | —                 | ✅ secret                          | `supabase db push --db-url` in `db-migrate.yml` (via the session pooler)               |
-| `SUPABASE_DB_POOLER_HOST`                | —        | —                 | optional variable                  | Session pooler host; defaults to `aws-0-ap-northeast-1.pooler.supabase.com`            |
-| `SUPABASE_PROJECT_REF`                   | —        | —                 | ✅ variable `zwnfcvpqxdnvdqrdihed` | Target project                                                                         |
-| `SITE_URL`                               | —        | —                 | ✅ variable `WORKER_URL`           | Smoke-test target for scheduled runs (set 2026-11-19)                                  |
+| Variable                                 | CF build | CF runtime secret | GitHub Actions                     | Purpose                                                                                                                                                                           |
+| ---------------------------------------- | -------- | ----------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`                   | ✅       | ✅                | ✅ variable                        | Absolute URLs in emails, sitemap, auth redirects (`WORKER_URL` / custom domain)                                                                                                   |
+| `NEXT_PUBLIC_SUPABASE_URL`               | ✅       | ✅                | ✅ variable                        | Supabase project URL                                                                                                                                                              |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`   | ✅       | ✅                | ✅ variable                        | Anon key; safe in the browser, RLS applies                                                                                                                                        |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID`            | ✅       | ✅                | —                                  | Same key id, used by Checkout.js                                                                                                                                                  |
+| `SUPABASE_SECRET_KEY`                    | —        | ✅                | —                                  | Service role, only in `lib/supabase/admin.ts` (webhook, payments, emails, and since migration 0023 the rate limiter and view counter: add it **before** running Database migrate) |
+| `PAYMENTS_ENABLED`                       | —        | ✅ `false`        | —                                  | Master switch for the booking-token flow (until KYC)                                                                                                                              |
+| `SUPABASE_TIMING_LOG`                    | —        | optional `true`   | —                                  | Diagnostics: one `db.call` log line per Supabase query with its duration (default off)                                                                                            |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | —        | ✅                | —                                  | Order creation + checkout signature                                                                                                                                               |
+| `RAZORPAY_WEBHOOK_SECRET`                | —        | ✅                | —                                  | Webhook HMAC                                                                                                                                                                      |
+| `RESEND_API_KEY`, `EMAIL_FROM`           | —        | ✅                | —                                  | Transactional email (best-effort; app works without)                                                                                                                              |
+| `NOTIFY_EMAIL`                           | —        | ✅                | —                                  | Where contact-form enquiries go (falls back to `platform_settings.support_email`)                                                                                                 |
+| `SUPABASE_DB_PASSWORD`                   | —        | —                 | ✅ secret                          | `supabase db push --db-url` in `db-migrate.yml` (via the session pooler)                                                                                                          |
+| `SUPABASE_DB_POOLER_HOST`                | —        | —                 | optional variable                  | Session pooler host; defaults to `aws-0-ap-northeast-1.pooler.supabase.com`                                                                                                       |
+| `SUPABASE_PROJECT_REF`                   | —        | —                 | ✅ variable `zwnfcvpqxdnvdqrdihed` | Target project                                                                                                                                                                    |
+| `SITE_URL`                               | —        | —                 | ✅ variable `WORKER_URL`           | Smoke-test target for scheduled runs (set 2026-11-19)                                                                                                                             |
 
 `/api/health` lists which capability is missing which variable by **name**, never value.
 
@@ -88,6 +89,8 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
 6. **Region / latency**: the Supabase project runs in Tokyo (`ap-northeast-1`). `wrangler.jsonc` turns on
    Smart Placement, so Cloudflare runs the worker near the database when that is faster than running it
    near the visitor. Check Workers → sasta-roomrent → Metrics → Placement after a day of traffic.
+   Measured 2026-11-20: Placement stays `local-SIN` and each query costs 0.3–0.45 s of network time, so
+   the planned fix is moving the project to Mumbai: [docs/supabase-region-move.md](docs/supabase-region-move.md).
 7. **Cloudflare Worker** (`sasta-roomrent`, Workers Builds connected to this repo):
    - Settings → Builds → **Production** (branch `Rupangshu-Dev`, later `main`, section 3): build command
      **`npm run build`** (required), deploy command `npx wrangler deploy`, root `/` (set 2026-11-19).

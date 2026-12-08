@@ -6,6 +6,8 @@ import { publicEnv } from "@/lib/config/public-env";
 import { serverEnv } from "@/lib/config/server-env";
 import type { Database } from "@/types/database.types";
 
+import { timedFetch } from "./timed-fetch";
+
 /**
  * Privileged client using the secret (service-role) key. It bypasses Row Level
  * Security, so it must only be used for work the *platform* does on a user's
@@ -17,6 +19,11 @@ import type { Database } from "@/types/database.types";
  */
 let cached: SupabaseClient<Database> | null = null;
 
+/** True when the secret key is configured (/api/health reports it as `privilegedDatabase`). */
+export function isAdminClientConfigured(): boolean {
+  return Boolean(serverEnv.SUPABASE_SECRET_KEY);
+}
+
 export function createAdminClient(): SupabaseClient<Database> {
   if (!serverEnv.SUPABASE_SECRET_KEY) {
     throw new Error(
@@ -24,10 +31,14 @@ export function createAdminClient(): SupabaseClient<Database> {
     );
   }
   if (cached) return cached;
+  const instrumentedFetch = timedFetch(serverEnv.SUPABASE_TIMING_LOG);
   cached = createSupabaseClient<Database>(
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
     serverEnv.SUPABASE_SECRET_KEY,
-    { auth: { autoRefreshToken: false, persistSession: false } },
+    {
+      auth: { autoRefreshToken: false, persistSession: false },
+      ...(instrumentedFetch ? { global: { fetch: instrumentedFetch } } : {}),
+    },
   );
   return cached;
 }

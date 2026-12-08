@@ -77,7 +77,7 @@ select tests.assert(case when to_regprocedure('public.rls_auto_enable()') is nul
 -- updated_at tracks edits, not page views or rating recomputes.
 update public.properties set updated_at = '2000-01-01T00:00:00Z' where id = :'p_id';
 select tests.assert((select updated_at = '2000-01-01T00:00:00Z' from public.properties where id = :'p_id'), 'baseline set');
-select tests.anon();
+select tests.service_role();
 select public.increment_property_view(:'p_id');
 select tests.logout();
 select tests.assert((select views_count = 1 and updated_at = '2000-01-01T00:00:00Z' from public.properties where id = :'p_id'), 'a page view does not move updated_at');

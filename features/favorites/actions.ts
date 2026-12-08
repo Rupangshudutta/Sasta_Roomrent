@@ -6,6 +6,7 @@ import { fail, ok, type ActionResult } from "@/lib/actions/result";
 import { getCurrentUser } from "@/lib/auth/session";
 import { mapDatabaseError } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRpcClient } from "@/lib/supabase/service-rpc";
 
 export type ToggleFavoriteResult = ActionResult<{ saved: boolean }>;
 
@@ -44,10 +45,13 @@ export async function setFavoriteAction(
   return ok({ saved }, saved ? "Saved to your rooms." : "Removed from saved rooms.");
 }
 
-/** Counts a listing view once per browser session (dedupe happens client-side). */
+/**
+ * Counts a listing view once per browser session (dedupe happens client-side). The RPC is
+ * service-role only (migration 0023) and only counts approved listings.
+ */
 export async function recordListingViewAction(propertyId: string): Promise<void> {
   if (!/^[0-9a-f-]{36}$/i.test(propertyId)) return;
-  const supabase = await createClient();
+  const supabase = await createServiceRpcClient();
   const { error } = await supabase.rpc("increment_property_view", { p_property_id: propertyId });
   if (error) console.error("listing.view failed", { code: error.code });
 }

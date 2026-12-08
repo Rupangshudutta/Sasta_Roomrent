@@ -3,12 +3,14 @@ import { BadgeCheck, CalendarDays, Eye, MapPin, ShieldCheck, Star, UserRound } f
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { AmenityIcon } from "@/components/listings/amenity-icon";
 import { ListingCard } from "@/components/listings/listing-card";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { BillsAndRules } from "@/features/listings/components/bills-and-rules";
 import { FavoriteButton } from "@/features/favorites/components/favorite-button";
 import { getFavoriteIds } from "@/features/favorites/queries";
@@ -46,16 +48,18 @@ export async function generateMetadata({
 
 export default async function ListingDetailPage({ params }: PageProps<"/properties/[id]">) {
   const { id } = await params;
-  const listing = await getPublicListing(id);
-  if (!listing) notFound();
+  if (!isUuid(id)) notFound();
 
-  const [owner, reviews, others, favoriteIds, user] = await Promise.all([
-    getPublicOwner(listing.owner_id),
-    getPublicReviews(listing.id),
-    getOwnerOtherListings(listing.owner_id, listing.id),
+  // Everything that needs only the id or the session starts at once: one round-trip wave.
+  // The owner card and "More from this owner" need the owner id, so they stream in below
+  // (Suspense) instead of holding the whole page for a second wave.
+  const [listing, reviews, favoriteIds, user] = await Promise.all([
+    getPublicListing(id),
+    getPublicReviews(id),
     getFavoriteIds(),
     getCurrentUser(),
   ]);
+  if (!listing) notFound();
 
   const isLive = listing.status === "approved";
   const isOwnListing = user?.id === listing.owner_id;
@@ -273,42 +277,62 @@ export default async function ListingDetailPage({ params }: PageProps<"/properti
             </p>
           </div>
 
-          {owner ? (
-            <div className="rounded-card border-border/60 border bg-white p-6">
-              <div className="flex items-center gap-3">
-                <span className="bg-primary/10 text-primary flex h-12 w-12 items-center justify-center rounded-full">
-                  <UserRound className="h-6 w-6" aria-hidden />
-                </span>
-                <div>
-                  <p className="font-semibold">
-                    {owner.first_name} {owner.last_name}
-                  </p>
-                  <p className="text-muted text-xs">
-                    Owner · member since {formatDate(owner.member_since)}
-                  </p>
-                </div>
-              </div>
-              <p className="text-muted mt-3 inline-flex items-center gap-1 text-xs">
-                <BadgeCheck className="text-success h-4 w-4" aria-hidden /> Listing reviewed by the
-                Sasta Room team
-              </p>
-            </div>
-          ) : null}
+          <Suspense fallback={<Skeleton className="rounded-card h-[124px]" />}>
+            <OwnerCard ownerId={listing.owner_id} />
+          </Suspense>
         </aside>
       </div>
 
-      {others.length > 0 ? (
-        <section className="mt-14">
-          <h2 className="mb-5 text-xl font-semibold">More from this owner</h2>
-          <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {others.map((l) => (
-              <li key={l.id}>
-                <ListingCard listing={l} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <Suspense fallback={null}>
+        <MoreFromOwner ownerId={listing.owner_id} excludeId={listing.id} />
+      </Suspense>
     </div>
+  );
+}
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f-]{36}$/i.test(value);
+}
+
+async function OwnerCard({ ownerId }: { ownerId: string }) {
+  const owner = await getPublicOwner(ownerId);
+  if (!owner) return null;
+  return (
+    <div className="rounded-card border-border/60 border bg-white p-6">
+      <div className="flex items-center gap-3">
+        <span className="bg-primary/10 text-primary flex h-12 w-12 items-center justify-center rounded-full">
+          <UserRound className="h-6 w-6" aria-hidden />
+        </span>
+        <div>
+          <p className="font-semibold">
+            {owner.first_name} {owner.last_name}
+          </p>
+          <p className="text-muted text-xs">
+            Owner · member since {formatDate(owner.member_since)}
+          </p>
+        </div>
+      </div>
+      <p className="text-muted mt-3 inline-flex items-center gap-1 text-xs">
+        <BadgeCheck className="text-success h-4 w-4" aria-hidden /> Listing reviewed by the Sasta
+        Room team
+      </p>
+    </div>
+  );
+}
+
+async function MoreFromOwner({ ownerId, excludeId }: { ownerId: string; excludeId: string }) {
+  const others = await getOwnerOtherListings(ownerId, excludeId);
+  if (others.length === 0) return null;
+  return (
+    <section className="mt-14">
+      <h2 className="mb-5 text-xl font-semibold">More from this owner</h2>
+      <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {others.map((l) => (
+          <li key={l.id}>
+            <ListingCard listing={l} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

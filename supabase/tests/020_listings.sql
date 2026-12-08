@@ -74,7 +74,13 @@ select tests.anon();
 select tests.assert((select count(*) from public.properties where id = :'prop_id') = 1, 'approved listing is public');
 select tests.assert((select count(*) from public.owner_public_profiles where id = :'owner_id') = 1, 'owner public profile visible');
 select tests.expect_error('select phone from public.owner_public_profiles', '42703', 'public profile has no phone column');
+-- the view counter is service-role only (0023): the server calls it after its own checks
+select tests.expect_error(format('select public.increment_property_view(%L)', :'prop_id'), '42501', 'anon cannot call the view counter');
+select tests.logout();
+select tests.service_role();
 select public.increment_property_view(:'prop_id');
+select tests.logout();
+select tests.anon();
 select tests.assert((select views_count from public.properties where id = :'prop_id') = 1, 'view counted');
 select tests.logout();
 

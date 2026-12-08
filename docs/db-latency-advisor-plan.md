@@ -1,8 +1,21 @@
 # Database latency & Supabase Advisor remediation plan
 
-Status (2026-11-20): Phase 1a is implemented in migrations `0021` / `0022` with tests in
-`supabase/tests/110_advisor_fixes.sql`, but it is **not applied to production yet** (that needs the
-`db-migrate` workflow). The other phases are still proposals.
+Status (2026-12-08): Phases 0–3 are implemented on branch `fix/db-advisor-phase1` (PR #16), with
+migrations `0021`–`0025`, SQL tests `110`–`130` and unit tests. **Nothing is applied to production
+until the PR is merged and the Database migrate workflow runs.** Phase 4 (move to Mumbai) is a
+runbook for the account owner: [supabase-region-move.md](./supabase-region-move.md).
+
+| Phase                           | State                            | Where                                                                                                            |
+| ------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 0 Instrument                    | done (opt-in)                    | `lib/supabase/timed-fetch.ts`, Worker variable `SUPABASE_TIMING_LOG=true`                                        |
+| 1a Advisor errors, reviews bug  | done                             | `0021`, `0022`                                                                                                   |
+| 1b Service-role-only RPCs       | done, **needs the secret first** | `0023`, `lib/supabase/service-rpc.ts`; db-migrate refuses to run while `/api/health` lacks `SUPABASE_SECRET_KEY` |
+| 2 RLS consolidation, helpers    | done                             | `0024`, `supabase/tests/120_rls_consolidation.sql`                                                               |
+| 3.1 Cross-request cache (D1)    | done (in-memory)                 | `lib/cache/shared-cache.ts`                                                                                      |
+| 3.2 Waterfalls (D4)             | done                             | `0025` search in one call, listing page in one wave + streamed owner sections, dashboard bell streamed           |
+| 3.4 Edge-cacheable public pages | not started (deliberate)         | needs the header's session state moved to a client island; see Phase 3 below                                     |
+| 4 Region move                   | runbook ready                    | [supabase-region-move.md](./supabase-region-move.md), `scripts/db/copy-storage.mjs`                              |
+
 Project: `zwnfcvpqxdnvdqrdihed` (production). All diagnostics were read-only.
 
 ---
@@ -123,6 +136,11 @@ manual `db-migrate` workflow.
   `Server-Timing` + a `db.call` log line (table/rpc name, ms). Gives per-page attribution in Workers
   Observability and a before/after baseline. Remove or sample once the work is done.
 
+Implemented as an opt-in: set the plain Worker variable `SUPABASE_TIMING_LOG=true` to get one
+`{"event":"db.call","target":"rest:cities","status":200,"ms":312}` line per call (paths only, never
+query strings); remove the variable to switch it off. No `Server-Timing` header: Server Components
+cannot set response headers once streaming has started.
+
 ### Phase 1a — Advisor errors, security warnings, the reviews bug (implemented, not applied)
 
 `0021_advisor_security_fixes.sql`:
@@ -148,18 +166,44 @@ unindexed FKs and "RLS enabled, no policy" cleared. Expected in production after
 **0 errors**; security warnings 22 → 18 (17 once W2 is on); performance info: unindexed FKs 6 → 0,
 while unused indexes go 13 → 11 plus the 6 new ones until they are used.
 
-### Phase 1b — needs `SUPABASE_SECRET_KEY` on the Worker first
+### Phase 1b — needs `SUPABASE_SECRET_KEY` on the Worker first (implemented)
 
 W5 and W7: call `consume_rate_limit` and `increment_property_view` through the service-role client,
 then revoke `EXECUTE` from `anon, authenticated` (security warnings −4). Order: add the secret
 (Cloudflare → Settings → Variables and Secrets, type Secret), deploy the code, then apply the migration.
 
-### Phase 2 — RLS consolidation (1 migration, ~1 day)
+Implemented as `0023_service_role_only_rpcs.sql` plus `createServiceRpcClient()`
+(`lib/supabase/service-rpc.ts`), used by `checkRateLimit` and `recordListingViewAction`. Without the key
+it falls back to the request's client, which works only until 0023 is applied, and logs
+`supabase.service_role_missing` once. A 42501 from the rate limiter is then logged as an error. The
+Database migrate workflow checks the live `/api/health` for `privilegedDatabase.ok` before pushing
+(`skip_app_check` input to override when the site is down on purpose).
+
+### Phase 2 — RLS consolidation (1 migration, ~1 day) (implemented)
 
 - Rewrite the 18 overlapping policy sets per the table in 2.3; move `is_admin` / `current_user_role` to
   `private` and repoint policies + invoker triggers (W6); add `private.can_read_property()`.
 - Tests: the existing suites (`010_profiles` … `090_privileges`) must pass unchanged; that is the
   proof the rewrite preserved access. Expected: 0 performance warnings, security warnings −4.
+
+Implemented as `0024_rls_consolidation.sql`:
+
+- One permissive policy per table, role and action; `FOR ALL` write policies split per action. Anon
+  gets its own read policies (`status = 'approved'`, `is_visible`), signed-in users one OR'd policy.
+- `private.is_admin()` / `private.current_user_role()` hold the SECURITY DEFINER logic and every policy
+  calls them. The `public` functions remain as SECURITY INVOKER wrappers, so the trigger functions and
+  RPCs of 0002–0020 are untouched instead of being rewritten in one risky migration. The wrappers are
+  still callable over `/rpc` but only tell callers their own role, and the lint no longer applies.
+- `private.can_read_property()` was **not** added: a SECURITY DEFINER function cannot be inlined, so it
+  would run once per photo/amenity row, while the `EXISTS` sub-select is planned as a semi-join. At
+  today's size neither is measurable; the `EXISTS` keeps one place for the rule.
+- Proof: suites 010–110 pass unchanged; `120_rls_consolidation.sql` checks owner, admin and visitor
+  paths of every merged policy, and asserts the Advisor rules (it fails on the pre-0024 schema).
+  Locally: overlapping permissive policies 18 → 0; SECURITY DEFINER functions executable by anon
+  4 → 0 (with 0023) and by signed-in users 13 → 9 (the audited RPCs, W8).
+
+**Expected Advisors in production after 0021–0025:** 0 errors; security warnings 22 → 10 (9 by-design
+RPCs + leaked-password protection, which is a dashboard toggle); performance warnings 18 → 0.
 
 ### Phase 3 — Fewer round trips in the app (~2–3 days)
 
@@ -180,7 +224,32 @@ then revoke `EXECUTE` from `anon, authenticated` (security warnings −4). Order
    session cookie; moving the signed-in state to a small client island lets `/`, `/locations`, `/about`
    and listing pages be cached (`"use cache"` / ISR) and served at static-asset speed.
 
+What was implemented (2026-12-08):
+
+1. **Cache (D1):** `lib/cache/shared-cache.ts` replaces `unstable_cache` for the catalog queries,
+   featured listings and the listing count. R2 is not enabled on the Cloudflare account and the Cache
+   API is a no-op on `*.workers.dev`, so the store is the Worker isolate's memory: fresh for the TTL
+   (300 s reference data, 120 s stats, 60 s featured/count), then served stale for one more TTL while a
+   single background refresh runs (`after()` → `waitUntil`), concurrent misses share one query, errors
+   are never cached. Admin moderation and owner listing edits call `invalidateSharedCache(PUBLIC_DATA_TAG)`;
+   that clears the isolate handling the edit at once, and other isolates converge within the TTL (at
+   most 2×TTL). Upgrade path: R2 incremental cache plus a custom domain.
+2. **Waterfalls (D4):** search is one call (`search_listing_cards`, 0025, returns `{total, items}` in
+   `search_properties` order). Until 0025 is applied, PostgREST answers `PGRST202` and search falls back
+   to the old two-step path (logged as `search.cards_rpc_missing`), so the Worker can deploy before the
+   migration; remove that guard once every environment has 0025. The listing page loads listing, reviews, favourites and the user in one
+   wave; favourites need only the verified user id (`getAuthUserId`), not the profile; the owner card and
+   "More from this owner" stream in through `Suspense`. The dashboard frame no longer waits for the
+   unread-notifications count.
+3. Rate limiting stays in Postgres, as planned.
+4. Edge-cacheable public pages: not started on purpose. It changes how the header and listing pages
+   show signed-in state, and the gain is largest after the region move. Next candidate after Phase 4.
+
 ### Phase 4 — Move the database next to the users (biggest single win, ~1 day + 30 min window)
+
+Step-by-step runbook: [supabase-region-move.md](./supabase-region-move.md) (schema via migrations,
+data via `supabase db dump --data-only`, photos via `scripts/db/copy-storage.mjs`, then the
+Cloudflare/GitHub switch). It needs the account owner's credentials, so it is not automated.
 
 - Create a new project in **Mumbai `ap-south-1`** (Free plan allows two), apply migrations, restore data
   incl. `auth` users (Supabase's project-to-project migration guide), copy Storage objects, re-create the

@@ -293,21 +293,26 @@ export default async function ListingDetailPage({ params }: PageProps<"/properti
 
 async function OwnerCard({ ownerId }: { ownerId: string }) {
   const owner = await getPublicOwner(ownerId);
-  if (!owner) return null;
+  // Without a public profile (account suspended, or the lister is not an owner) the same card
+  // renders without a name, so the sidebar does not jump when the skeleton resolves.
   return (
     <div className="rounded-card border-border/60 border bg-white p-6">
       <div className="flex items-center gap-3">
         <span className="bg-primary/10 text-primary flex h-12 w-12 items-center justify-center rounded-full">
           <UserRound className="h-6 w-6" aria-hidden />
         </span>
-        <div>
-          <p className="font-semibold">
-            {owner.first_name} {owner.last_name}
-          </p>
-          <p className="text-muted text-xs">
-            Owner · member since {formatDate(owner.member_since)}
-          </p>
-        </div>
+        {owner ? (
+          <div>
+            <p className="font-semibold">
+              {owner.first_name} {owner.last_name}
+            </p>
+            <p className="text-muted text-xs">
+              Owner · member since {formatDate(owner.member_since)}
+            </p>
+          </div>
+        ) : (
+          <p className="font-semibold">Property owner</p>
+        )}
       </div>
       <p className="text-muted mt-3 inline-flex items-center gap-1 text-xs">
         <BadgeCheck className="text-success h-4 w-4" aria-hidden /> Listing reviewed by the Sasta

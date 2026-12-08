@@ -1,6 +1,6 @@
 import { Bell } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { LogoMark } from "@/components/brand/logo-mark";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
@@ -28,9 +28,8 @@ const roleLabel: Record<CurrentUser["role"], string> = {
   admin: "Administrator",
 };
 
-export async function DashboardShell({ user, area, children }: DashboardShellProps) {
+export function DashboardShell({ user, area, children }: DashboardShellProps) {
   const nav = dashboardNav[area ?? user.role];
-  const unread = await getUnreadNotificationCount();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -44,18 +43,10 @@ export async function DashboardShell({ user, area, children }: DashboardShellPro
             </span>
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">
-            <Link
-              href="/notifications"
-              aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/15"
-            >
-              <Bell className="h-5 w-5" aria-hidden />
-              {unread > 0 ? (
-                <span className="text-primary absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-white px-1 text-center text-[11px] font-bold">
-                  {unread > 99 ? "99+" : unread}
-                </span>
-              ) : null}
-            </Link>
+            {/* The unread count streams in so the frame does not wait for its query. */}
+            <Suspense fallback={<NotificationBell unread={0} />}>
+              <UnreadNotificationBell />
+            </Suspense>
             <div className="hidden text-right text-sm sm:block">
               <p className="font-medium">
                 {user.firstName} {user.lastName}
@@ -91,5 +82,27 @@ export async function DashboardShell({ user, area, children }: DashboardShellPro
         <main className="min-w-0 flex-1">{children}</main>
       </div>
     </div>
+  );
+}
+
+async function UnreadNotificationBell() {
+  const unread = await getUnreadNotificationCount();
+  return <NotificationBell unread={unread} />;
+}
+
+function NotificationBell({ unread }: { unread: number }) {
+  return (
+    <Link
+      href="/notifications"
+      aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+      className="relative inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-white/15"
+    >
+      <Bell className="h-5 w-5" aria-hidden />
+      {unread > 0 ? (
+        <span className="text-primary absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-white px-1 text-center text-[11px] font-bold">
+          {unread > 99 ? "99+" : unread}
+        </span>
+      ) : null}
+    </Link>
   );
 }

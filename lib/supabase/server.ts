@@ -4,7 +4,12 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
 import { publicEnv } from "@/lib/config/public-env";
+import { serverEnv } from "@/lib/config/server-env";
 import type { Database } from "@/types/database.types";
+
+import { timedFetch } from "./timed-fetch";
+
+const instrumentedFetch = timedFetch(serverEnv.SUPABASE_TIMING_LOG);
 
 /**
  * Server-side Supabase client bound to the current request's cookies.
@@ -37,6 +42,7 @@ export async function createClient() {
           }
         },
       },
+      ...(instrumentedFetch ? { global: { fetch: instrumentedFetch } } : {}),
     },
   );
 }

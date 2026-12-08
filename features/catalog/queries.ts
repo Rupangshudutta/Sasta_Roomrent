@@ -1,16 +1,16 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
 import { cache } from "react";
 
+import { sharedCache } from "@/lib/cache/shared-cache";
 import { createPublicClient, PUBLIC_DATA_TAG } from "@/lib/supabase/public";
 import type { Database } from "@/types/database.types";
 
 /**
  * Read-side queries for reference data. The data is the same for every visitor, so
- * it is cached across requests (unstable_cache) as well as deduplicated within one
- * render (React cache). That removes several database round trips from nearly
- * every page. Queries run as `anon` through the cookie-less public client.
+ * it is cached across requests (sharedCache, in the server instance's memory) as well as
+ * deduplicated within one render (React cache). That removes several database round trips
+ * from nearly every page. Queries run as `anon` through the cookie-less public client.
  *
  * A failed query throws inside the cached function, so an error is never cached;
  * the outer wrapper logs it and falls back for this request only.
@@ -24,14 +24,14 @@ function cachedQuery<T>(
   query: () => PromiseLike<{ data: T | null; error: { code?: string } | null }>,
   fallback: T,
 ) {
-  const cached = unstable_cache(
-    async () => {
+  const cached = sharedCache(
+    ["catalog", name],
+    async (): Promise<T> => {
       const { data, error } = await query();
       if (error) throw Object.assign(new Error(`${name} failed`), { code: error.code });
       return data ?? fallback;
     },
-    ["catalog", name],
-    { revalidate: ttl, tags: [PUBLIC_DATA_TAG] },
+    { ttlSeconds: ttl, tags: [PUBLIC_DATA_TAG] },
   );
   return cache(async (): Promise<T> => {
     try {

@@ -6,7 +6,7 @@ name: Database migrate
 # merge. Requires the repository secret:
 #   SUPABASE_DB_PASSWORD   (project database password)
 # Optional repository variables: SUPABASE_PROJECT_REF, SUPABASE_DB_POOLER_HOST
-# (Dashboard -> Connect -> Session pooler).
+# (Dashboard -> Connect -> Session pooler), SITE_URL (the live app, for the health check).
 #
 # It connects straight to Postgres with --db-url instead of `supabase link`:
 # link calls the Management API and needs a personal access token with project
@@ -19,6 +19,10 @@ on:
     inputs:
       include_seed:
         description: "Also run supabase/seed.sql (reference data only; idempotent)"
+        type: boolean
+        default: false
+      skip_app_check:
+        description: "Skip the check that the live app has SUPABASE_SECRET_KEY (only when the site is down on purpose)"
         type: boolean
         default: false
 
@@ -34,7 +38,20 @@ jobs:
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'zwnfcvpqxdnvdqrdihed' }}
       DB_POOLER_HOST: ${{ vars.SUPABASE_DB_POOLER_HOST || 'aws-0-ap-northeast-1.pooler.supabase.com' }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://sasta-roomrent.rupangshudutta.workers.dev' }}
     steps:
+      - name: Check the live app has the service-role key
+        # Since migration 0023 consume_rate_limit() and increment_property_view() are
+        # service-role only. Applying it while the Worker has no SUPABASE_SECRET_KEY would
+        # silently switch rate limiting off (it fails open) and stop view counting.
+        if: ${{ !inputs.skip_app_check }}
+        run: |
+          body=$(curl -sS --max-time 20 "$SITE_URL/api/health") || {
+            echo "::error::$SITE_URL/api/health is unreachable. Rerun with skip_app_check only if the site is down on purpose."; exit 1; }
+          # privilegedDatabase (top level) is a real query with the key, so a wrong or rotated key
+          # fails here too; capabilities.privilegedDatabase only says the variable is set.
+          echo "$body" | python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin).get("privilegedDatabase", {}).get("ok") else 1)' || {
+            echo "::error::The live app's SUPABASE_SECRET_KEY is missing or does not work ($SITE_URL/api/health -> privilegedDatabase). Set it in Cloudflare (Workers & Pages -> sasta-roomrent -> Settings -> Variables and Secrets, type Secret), redeploy, then rerun."; exit 1; }
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:

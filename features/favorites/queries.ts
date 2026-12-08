@@ -3,13 +3,16 @@ import "server-only";
 import { cache } from "react";
 
 import { listingCardSelect, type ListingCard } from "@/features/listings/queries";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getAuthUserId } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-/** Ids the signed-in user has saved; empty for visitors. Cheap, cached per request. */
+/**
+ * Ids the signed-in user has saved; empty for visitors. Cached per request. Needs only the
+ * verified user id (RLS returns own rows), so it runs alongside the profile lookup.
+ */
 export const getFavoriteIds = cache(async (): Promise<Set<string>> => {
-  const user = await getCurrentUser();
-  if (!user) return new Set();
+  const userId = await getAuthUserId();
+  if (!userId) return new Set();
   const supabase = await createClient();
   const { data } = await supabase.from("favorites").select("property_id");
   return new Set((data ?? []).map((f) => f.property_id));

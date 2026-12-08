@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { propertyPhotoUrl } from "@/lib/supabase/storage";
 import { cn } from "@/lib/utils/cn";
@@ -16,6 +16,20 @@ export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string
   );
   const [index, setIndex] = useState(0);
   const current = sorted[index];
+  const stripRef = useRef<HTMLUListElement>(null);
+
+  // The strip scrolls when the thumbnails outgrow their column, so keep the active one in
+  // view when the main arrows move past the visible ones. Only the strip scrolls, never the
+  // page (scrollIntoView would also scroll the window vertically).
+  useEffect(() => {
+    const strip = stripRef.current;
+    const item = strip?.children[index];
+    if (!strip || !item) return;
+    const s = strip.getBoundingClientRect();
+    const i = item.getBoundingClientRect();
+    if (i.left < s.left) strip.scrollBy({ left: i.left - s.left, behavior: "smooth" });
+    else if (i.right > s.right) strip.scrollBy({ left: i.right - s.right, behavior: "smooth" });
+  }, [index]);
 
   if (!current) {
     return (
@@ -65,7 +79,11 @@ export function PhotoGallery({ photos, title }: { photos: Photo[]; title: string
         ) : null}
       </div>
       {sorted.length > 1 ? (
-        <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Photo thumbnails">
+        <ul
+          ref={stripRef}
+          className="flex gap-2 overflow-x-auto pb-1"
+          aria-label="Photo thumbnails"
+        >
           {sorted.map((photo, i) => (
             <li key={photo.id} className="shrink-0">
               <button

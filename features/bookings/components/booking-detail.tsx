@@ -40,7 +40,7 @@ export function BookingDetail({ booking, names, contacts, audience }: Props) {
   const terminal = booking.status === "rejected" || booking.status === "cancelled";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="space-y-6">
         <Card>
           <CardBody className="flex gap-4">
@@ -125,7 +125,7 @@ export function BookingDetail({ booking, names, contacts, audience }: Props) {
                 <p className="text-muted text-xs font-medium tracking-wide uppercase">
                   {audience === "tenant" ? "Your message" : "Tenant's message"}
                 </p>
-                <p className="rounded-card-sm bg-surface mt-1 p-3 text-sm whitespace-pre-wrap">
+                <p className="rounded-card-sm bg-surface mt-1 p-3 text-sm wrap-break-word whitespace-pre-wrap">
                   {booking.message}
                 </p>
               </div>
@@ -135,7 +135,7 @@ export function BookingDetail({ booking, names, contacts, audience }: Props) {
                 <p className="text-muted text-xs font-medium tracking-wide uppercase">
                   Note from the owner
                 </p>
-                <p className="rounded-card-sm bg-surface mt-1 p-3 text-sm whitespace-pre-wrap">
+                <p className="rounded-card-sm bg-surface mt-1 p-3 text-sm wrap-break-word whitespace-pre-wrap">
                   {booking.owner_note}
                 </p>
               </div>

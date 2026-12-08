@@ -104,8 +104,12 @@ export default async function ListingDetailPage({ params }: PageProps<"/properti
         <span className="text-ink">{listing.locality}</span>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
-        <div className="space-y-8">
+      {/* minmax(0, …) on every track, phones included: a bare `3fr` (or the implicit mobile
+          column) cannot shrink below its widest content, so 10 photo thumbnails or one long
+          word in the description used to widen the left column and crush the price card.
+          Now the thumbnail strip scrolls and long words wrap inside their column. */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="space-y-8 wrap-break-word">
           <PhotoGallery photos={listing.photos} title={listing.title} />
 
           <section>
@@ -117,8 +121,8 @@ export default async function ListingDetailPage({ params }: PageProps<"/properti
             </div>
             <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{listing.title}</h1>
             <p className="text-muted mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-4 w-4" aria-hidden />
+              <span className="inline-flex items-center gap-1 wrap-anywhere">
+                <MapPin className="h-4 w-4 shrink-0" aria-hidden />
                 {listing.locality}, {listing.city?.name}, {listing.state} {listing.pincode}
               </span>
               {listing.rating_count > 0 ? (
@@ -298,11 +302,11 @@ async function OwnerCard({ ownerId }: { ownerId: string }) {
   return (
     <div className="rounded-card border-border/60 border bg-white p-6">
       <div className="flex items-center gap-3">
-        <span className="bg-primary/10 text-primary flex h-12 w-12 items-center justify-center rounded-full">
+        <span className="bg-primary/10 text-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
           <UserRound className="h-6 w-6" aria-hidden />
         </span>
         {owner ? (
-          <div>
+          <div className="min-w-0 wrap-break-word">
             <p className="font-semibold">
               {owner.first_name} {owner.last_name}
             </p>

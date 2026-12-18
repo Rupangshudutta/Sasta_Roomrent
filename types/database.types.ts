@@ -523,6 +523,9 @@ isOneToOne: false
 "notify_user":
 { Args: { "p_body"?: string,"p_href"?: string,"p_title": string,"p_type": Database["public"]['Enums']["notification_type"],"p_user_id": string }; Returns: undefined
                            },
+"phone_belongs_to_other_account":
+{ Args: { "p_email": string,"p_phone": string }; Returns: boolean
+                           },
 "purge_rate_limits":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

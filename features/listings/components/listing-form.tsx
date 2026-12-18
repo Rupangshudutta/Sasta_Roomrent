@@ -96,8 +96,13 @@ export function ListingForm({
       },
     );
     photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
-    const failed = results.filter((r) => !r.ok).length;
-    const query = failed > 0 ? `?created=1&photosFailed=${failed}` : "?created=1";
+    // A repeated photo is left out on purpose, so it is reported apart from real failures.
+    const repeated = results.filter((r) => !r.ok && r.duplicate).length;
+    const failed = results.filter((r) => !r.ok && !r.duplicate).length;
+    const params = new URLSearchParams({ created: "1" });
+    if (failed > 0) params.set("photosFailed", String(failed));
+    if (repeated > 0) params.set("photosRepeated", String(repeated));
+    const query = `?${params.toString()}`;
     router.push(`/owner/properties/${id}${query}#photos` as Route);
     return result;
   }

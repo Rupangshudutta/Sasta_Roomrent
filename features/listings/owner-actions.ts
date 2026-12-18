@@ -303,7 +303,7 @@ export async function registerPhotoAction(
 
   const parsed = registerPhotoSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
-  const { propertyId, storagePath, width, height, bytes } = parsed.data;
+  const { propertyId, storagePath, width, height, bytes, phash } = parsed.data;
 
   if (!storagePath.startsWith(`${user.id}/${propertyId}/`)) {
     return fail("forbidden", "Photo path does not belong to this listing.");
@@ -325,6 +325,8 @@ export async function registerPhotoAction(
       width,
       height,
       bytes,
+      // Postgres reads an "x"-prefixed string as hex bits for the bit(64) column.
+      phash: phash ? `x${phash}` : null,
     })
     .select("id")
     .single();

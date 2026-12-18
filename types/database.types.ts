@@ -322,13 +322,13 @@ isOneToOne: false
                   ]
                 },"property_photos": {
                   Row: {
-                    "bytes": number | null,"created_at": string,"height": number | null,"id": string,"is_primary": boolean,"property_id": string,"sort_order": number,"storage_path": string,"width": number | null
+                    "bytes": number | null,"created_at": string,"height": number | null,"id": string,"is_primary": boolean,"phash": string | null,"property_id": string,"sort_order": number,"storage_path": string,"width": number | null
                   }
                   Insert: {
-                    "bytes"?: number | null,"created_at"?: string,"height"?: number | null,"id"?: string,"is_primary"?: boolean,"property_id": string,"sort_order"?: number,"storage_path": string,"width"?: number | null
+                    "bytes"?: number | null,"created_at"?: string,"height"?: number | null,"id"?: string,"is_primary"?: boolean,"phash"?: string | null,"property_id": string,"sort_order"?: number,"storage_path": string,"width"?: number | null
                   }
                   Update: {
-                    "bytes"?: number | null,"created_at"?: string,"height"?: number | null,"id"?: string,"is_primary"?: boolean,"property_id"?: string,"sort_order"?: number,"storage_path"?: string,"width"?: number | null
+                    "bytes"?: number | null,"created_at"?: string,"height"?: number | null,"id"?: string,"is_primary"?: boolean,"phash"?: string | null,"property_id"?: string,"sort_order"?: number,"storage_path"?: string,"width"?: number | null
                   }
                   Relationships: [
                     {
@@ -516,6 +516,11 @@ isOneToOne: false
                            },
 "is_privileged_session":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"listing_photo_matches":
+{ Args: { "p_property_id": string }; Returns: {
+              "distance": number,"match_photo_id": string,"match_property_id": string,"match_property_status": Database["public"]["Enums"]["listing_status"],"match_property_title": string,"match_storage_path": string,"photo_id": string,"same_owner": boolean
+            }[]
                            },
 "mark_contact_message":
 { Args: { "p_id": number,"p_read": boolean }; Returns: undefined

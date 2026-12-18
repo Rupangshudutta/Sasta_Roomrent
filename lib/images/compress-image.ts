@@ -1,3 +1,5 @@
+import { canvasDHash } from "./perceptual-hash";
+
 /**
  * Browser-side image compression before upload (same policy as the first
  * version of the product): longest edge ≤ 1600px, JPEG, quality stepping down
@@ -5,6 +7,10 @@
  * honoured by createImageBitmap. Falls back to the original file if anything
  * fails, so a weird image never blocks an upload; the server still enforces
  * size and type limits.
+ *
+ * It also returns the photo's perceptual hash (dHash, see ./perceptual-hash),
+ * taken from the same canvas so the image is decoded only once. The hash is
+ * null when the image could not be decoded or is too flat to fingerprint.
  */
 export type CompressedImage = {
   blob: Blob;
@@ -12,6 +18,7 @@ export type CompressedImage = {
   height: number;
   bytes: number;
   compressed: boolean;
+  phash: string | null;
 };
 
 export type CompressOptions = {
@@ -45,6 +52,7 @@ export async function compressImage(
     if (!ctx) throw new Error("canvas unavailable");
     ctx.drawImage(bitmap, 0, 0, width, height);
     bitmap.close();
+    const phash = canvasDHash(canvas);
 
     let quality = initialQuality;
     let blob = await toBlob(canvas, quality);
@@ -55,11 +63,11 @@ export async function compressImage(
 
     // If compression made it bigger (tiny PNGs), keep the original.
     if (blob.size >= file.size && file.type === "image/jpeg") {
-      return { blob: file, width, height, bytes: file.size, compressed: false };
+      return { blob: file, width, height, bytes: file.size, compressed: false, phash };
     }
-    return { blob, width, height, bytes: blob.size, compressed: true };
+    return { blob, width, height, bytes: blob.size, compressed: true, phash };
   } catch {
-    return { blob: file, width: 0, height: 0, bytes: file.size, compressed: false };
+    return { blob: file, width: 0, height: 0, bytes: file.size, compressed: false, phash: null };
   }
 }
 

@@ -23,7 +23,9 @@ The full plan lives in the approved rebuild plan; the hand-written prototype we 
 - Every write goes through a Server Action or Route Handler with a zod schema in
   `features/<domain>/schema.ts`. Return typed results `{ ok: true, data } | { ok: false, code, message, fieldErrors? }`;
   never throw raw errors to the client.
-- The service-role key is used only in `lib/supabase/admin.ts` (`import "server-only"`).
+- The service-role key is used only in `lib/supabase/admin.ts` (`import "server-only"`). One exception:
+  `lib/supabase/auth-ip-forwarding.ts` puts it on requests to our own `/auth/v1/` endpoints so Supabase
+  rate limits Auth per visitor IP (issue #33); database and storage requests never get it.
   `NEXT_PUBLIC_*` is the only thing allowed in client code.
 - No `any`, no `console.log` (use `console.warn/error` or the logger), `eqeqeq`.
 - Config that was hard-coded in the prototype (cities, amenities, support phone, commission) lives in

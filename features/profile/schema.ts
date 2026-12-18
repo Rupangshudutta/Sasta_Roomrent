@@ -38,3 +38,16 @@ export const changePasswordSchema = z
     path: ["confirmPassword"],
     message: "Passwords do not match",
   });
+
+/** The word the user types to confirm. Upper case so it cannot be typed by accident. */
+export const DELETE_ACCOUNT_CONFIRMATION = "DELETE";
+
+export const deleteAccountSchema = z.object({
+  confirmation: z
+    .string()
+    .trim()
+    .refine((v) => v === DELETE_ACCOUNT_CONFIRMATION, {
+      message: `Type ${DELETE_ACCOUNT_CONFIRMATION} to confirm`,
+    }),
+  currentPassword: z.string().min(1, "Enter your password"),
+});

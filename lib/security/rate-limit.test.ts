@@ -13,6 +13,15 @@ describe("rate limit rules", () => {
     }
   });
 
+  it("never outlives the daily purge, which would reset a counter mid-window", () => {
+    // purge_rate_limits() (migration 0016, run daily by worker.ts) deletes rows untouched for a day.
+    // A longer window would lose its count early; raise the purge interval first.
+    const purgeAfterSeconds = 24 * 60 * 60;
+    for (const rule of Object.values(rateLimitRules)) {
+      expect(rule.windowSeconds).toBeLessThanOrEqual(purgeAfterSeconds);
+    }
+  });
+
   it("keeps credential endpoints tighter than content endpoints", () => {
     expect(rateLimitRules.forgotPassword.limit).toBeLessThanOrEqual(rateLimitRules.login.limit);
     expect(rateLimitRules.login.limit).toBeLessThan(rateLimitRules.loginIp.limit);

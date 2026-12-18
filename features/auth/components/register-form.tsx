@@ -17,6 +17,7 @@ import {
   registerSchema,
   type SignupRole,
 } from "../schema";
+import { ResendConfirmationForm } from "./resend-confirmation-form";
 import { RoleTabs } from "./role-tabs";
 
 // Shared by every email input: phone keyboards must not capitalise or autocorrect it.
@@ -40,10 +41,15 @@ export function RegisterForm({ initialRole }: { initialRole: SignupRole }) {
       <div className="space-y-4">
         <h1 className="text-2xl font-bold">Check your inbox</h1>
         <Alert tone="success" title="Almost there">
-          We sent a confirmation link to <strong>{state.data.email}</strong>. Click it to activate
-          your account, then sign in.
+          We sent a confirmation link to <strong>{state.data.email}</strong>. Open it to activate
+          your account, then sign in. You cannot sign in until the email is confirmed.
         </Alert>
-        <ButtonLink href="/login" variant="outline" fullWidth>
+        <p className="text-muted text-sm">
+          No email after a few minutes? Check your spam or promotions folder, then send it again. If
+          the address is wrong, sign up again with the right one.
+        </p>
+        <ResendConfirmationForm email={state.data.email} />
+        <ButtonLink href="/login" variant="ghost" fullWidth>
           Go to sign in
         </ButtonLink>
       </div>

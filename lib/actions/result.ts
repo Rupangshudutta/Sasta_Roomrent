@@ -15,6 +15,8 @@ export type ActionResult<T = undefined> =
 export type ActionErrorCode =
   | "validation"
   | "unauthenticated"
+  /** Sign-in with the right password before the email address was confirmed. */
+  | "email_not_confirmed"
   | "forbidden"
   | "not_found"
   | "conflict"

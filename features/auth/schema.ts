@@ -156,6 +156,9 @@ export const loginSchema = z.object({
 
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 
+/** "Send the confirmation email again", from the sign-up and sign-in screens. */
+export const resendConfirmationSchema = z.object({ email: emailSchema });
+
 export const resetPasswordSchema = z
   .object({ password: passwordSchema, confirmPassword: z.string() })
   .refine((v) => v.password === v.confirmPassword, {

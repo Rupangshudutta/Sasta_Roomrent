@@ -76,9 +76,11 @@ export function mapSignInError(error: AuthError): MappedAuthError {
     return { code: "unauthenticated", message: "Incorrect email or password." };
   }
   if (error.code === "email_not_confirmed") {
+    // Its own code so the sign-in form can offer to send the link again.
     return {
-      code: "forbidden",
-      message: "Please confirm your email first. Check your inbox for the confirmation link.",
+      code: "email_not_confirmed",
+      message:
+        "Please confirm your email first. Open the link we emailed you, or send a new one below.",
     };
   }
   if (error.status === 429) return tooManyAttempts;

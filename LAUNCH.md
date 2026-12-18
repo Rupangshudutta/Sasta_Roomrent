@@ -60,18 +60,26 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
    `/auth/**` entry keeps the Worker URL working if the Site URL later moves to a custom domain. Add
    `https://<custom-domain>/auth/**` once a domain is attached. PR previews inline the production
    `NEXT_PUBLIC_SITE_URL`, so their auth links land on production and need no entry.
-   **Turn email confirmation off (product decision, 2026-10-24)**: Authentication → Sign In / Providers →
-   Email → turn off "Confirm email". Sign-up then returns a session and `registerAction` sends the
-   user straight to their dashboard; no email is sent. Trade-off: an address is never proven to belong
-   to the person who typed it. If it is ever switched back on, Supabase's built-in sender only
-   delivers to members of the project's team (a few per hour) and rolls the sign-up back when the
-   email cannot be sent (log event `auth.register confirmation_email_failed`), so custom SMTP comes first.
-   **Custom SMTP is still needed for password reset** to reach ordinary users: Authentication → Emails →
-   SMTP Settings (e.g. Resend: host `smtp.resend.com`, port 465, user `resend`, password = API key,
-   sender on your verified domain). Optional: point the templates at
-   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` (recovery:
-   `type=recovery&next=/reset-password`) so links also work on another device; `/auth/confirm`
-   accepts both that and the default link format.
+   **Email confirmation is on (issue #24, 2026-12-18; it was off from 2026-10-24).** Do these in
+   this order, because Supabase rolls a sign-up back when its confirmation email cannot be sent
+   (log event `auth.register confirmation_email_failed`), and the built-in sender only delivers to
+   members of the project's team, a few per hour:
+   1. **Custom SMTP**: Authentication → Emails → SMTP Settings (e.g. Resend: host `smtp.resend.com`,
+      port 465, user `resend`, password = API key, sender on your verified domain with SPF and DKIM).
+      Password reset needs this too.
+   2. **Rate limit**: Authentication → Rate Limits → "Rate limit for sending emails": raise it from
+      the default to what launch traffic needs (every sign-up and resend is one email). The app adds
+      its own limits on top (`register`, `resendConfirmation*` in `lib/security/rate-limit.rules.ts`).
+   3. **Template**: Authentication → Emails → Templates → "Confirm signup": link to
+      `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` (recovery:
+      `type=recovery&next=/reset-password`). The default link only finishes signing in when the
+      email is opened in the browser that signed up; phones often open mail in another app's
+      browser. `/auth/confirm` accepts both formats, so this is safe to change at any time.
+   4. **Switch**: Authentication → Sign In / Providers → Email → turn on "Confirm email". Leave
+      "Email OTP Expiration" at 3600 s, or keep it no longer than `pendingSignupHoldSeconds` in
+      `features/auth/pending-signup.rules.ts`: after that, a new sign-up with the same email or mobile
+      number removes the unconfirmed one, so a mistyped email does not lock a number away.
+      Accounts created while confirmation was off are already confirmed and keep working.
 2. **Migrations**: add the `SUPABASE_DB_PASSWORD` secret above, then run the `db-migrate` workflow
    (Actions → Database migrate → Run workflow). It applies `supabase/migrations/*` and the seed.
    The workflow is manual only: merging a migration does not apply it. Run the workflow (or apply

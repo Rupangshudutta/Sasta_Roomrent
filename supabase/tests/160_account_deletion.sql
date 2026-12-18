@@ -115,8 +115,10 @@ select tests.logout();
 select tests.service_role();
 select public.delete_account_data(:'o_id') as paths \gset owner_
 select tests.logout();
+-- Compare as sets: the ids are random, so the sorted order of the paths is too.
 select tests.assert(
-  :'owner_paths'::text[] = array[:'o_id' || '/' || :'p1_id' || '/a.jpg', :'o_id' || '/' || :'p2_id' || '/b.jpg'],
+  cardinality(:'owner_paths'::text[]) = 2
+    and :'owner_paths'::text[] @> array[:'o_id' || '/' || :'p1_id' || '/a.jpg', :'o_id' || '/' || :'p2_id' || '/b.jpg'],
   'photo paths returned for Storage');
 select tests.assert(not exists (select 1 from public.properties where id = :'p2_id'), 'never-booked listing deleted');
 select tests.assert((select status from public.properties where id = :'p1_id') = 'inactive', 'booked listing hidden');

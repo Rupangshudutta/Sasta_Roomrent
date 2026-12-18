@@ -11,7 +11,12 @@ import { getCurrentUser, homePathForRole } from "@/lib/auth/session";
 import { publicEnv } from "@/lib/config/public-env";
 import { logger } from "@/lib/logging/logger";
 import { createClient } from "@/lib/supabase/server";
-import { checkRateLimit, rateLimitedMessage, rateLimitRules } from "@/lib/security/rate-limit";
+import {
+  checkRateLimit,
+  clientIdentifier,
+  rateLimitedMessage,
+  rateLimitRules,
+} from "@/lib/security/rate-limit";
 
 import { isSignUpDatabaseError, mapSignInError, mapSignUpError, phoneTakenError } from "./errors";
 import { isPhoneOnAnotherAccount } from "./phone-check";
@@ -103,7 +108,12 @@ export async function loginAction(
 ): Promise<LoginResult> {
   const parsed = loginSchema.safeParse(formDataToObject(formData));
   if (!parsed.success) return fromZodError(parsed.error);
-  if (!(await checkRateLimit(rateLimitRules.login)))
+  const ip = await clientIdentifier();
+  const email = parsed.data.email.trim().toLowerCase();
+  if (
+    !(await checkRateLimit(rateLimitRules.loginIp, ip)) ||
+    !(await checkRateLimit(rateLimitRules.login, `${ip}|${email}`))
+  )
     return fail("rate_limited", rateLimitedMessage);
 
   const supabase = await createClient();
@@ -162,7 +172,10 @@ export async function forgotPasswordAction(
 ): Promise<ForgotPasswordResult> {
   const parsed = forgotPasswordSchema.safeParse(formDataToObject(formData));
   if (!parsed.success) return fromZodError(parsed.error);
-  if (!(await checkRateLimit(rateLimitRules.forgotPassword)))
+  if (
+    !(await checkRateLimit(rateLimitRules.forgotPasswordIp)) ||
+    !(await checkRateLimit(rateLimitRules.forgotPassword, parsed.data.email.trim().toLowerCase()))
+  )
     return fail("rate_limited", rateLimitedMessage);
 
   const supabase = await createClient();

@@ -66,12 +66,17 @@ export function PhotoManager({ propertyId, ownerId, photos, maxPhotos }: PhotoMa
     }));
     setUploads((current) => [...current, ...items]);
 
-    await uploadListingPhotos(files, { ownerId, propertyId }, (index, phase) => {
-      const id = items[index]!.id;
-      if (phase === "uploading") updateItem(id, { status: "uploading" });
-      else if (phase.ok) updateItem(id, { status: "done" });
-      else updateItem(id, { status: "error", error: phase.error });
-    });
+    await uploadListingPhotos(
+      files,
+      { ownerId, propertyId },
+      (index, phase) => {
+        const id = items[index]!.id;
+        if (phase === "uploading") updateItem(id, { status: "uploading" });
+        else if (phase.ok) updateItem(id, { status: "done" });
+        else updateItem(id, { status: "error", error: phase.error });
+      },
+      photos.map((photo) => photo.phash),
+    );
 
     startTransition(() => {
       router.refresh();

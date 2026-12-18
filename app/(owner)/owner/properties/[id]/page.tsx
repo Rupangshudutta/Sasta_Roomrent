@@ -38,6 +38,11 @@ export default async function OwnerListingPage({
     typeof query.photosFailed === "string" && /^\d{1,2}$/.test(query.photosFailed)
       ? Number(query.photosFailed)
       : 0;
+  // Set when the same photo was picked more than once; the extra copies were left out.
+  const photosRepeated =
+    typeof query.photosRepeated === "string" && /^\d{1,2}$/.test(query.photosRepeated)
+      ? Number(query.photosRepeated)
+      : 0;
 
   return (
     <section className="space-y-6">
@@ -56,6 +61,13 @@ export default async function OwnerListingPage({
         <Alert tone="error">
           {photosFailed === 1 ? "1 photo" : `${photosFailed} photos`} could not be uploaded. Add{" "}
           {photosFailed === 1 ? "it" : "them"} again below.
+        </Alert>
+      ) : null}
+      {photosRepeated > 0 ? (
+        <Alert tone="info">
+          {photosRepeated === 1
+            ? "1 photo was the same as another one you picked, so we added it only once."
+            : `${photosRepeated} photos were the same as others you picked, so we added each only once.`}
         </Alert>
       ) : null}
       {query.saved === "1" ? <Alert tone="success">Changes saved.</Alert> : null}

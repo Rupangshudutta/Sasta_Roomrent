@@ -246,6 +246,15 @@ export const registerPhotoSchema = z.object({
   width: z.number().int().positive().max(10000),
   height: z.number().int().positive().max(10000),
   bytes: z.number().int().positive().max(photoRules.maxSourceBytes),
+  /**
+   * Perceptual hash (dHash, 16 hex characters) computed in the browser, or null
+   * when the image could not be fingerprinted. The database rejects a photo that
+   * matches one already in the listing (migration 0027).
+   */
+  phash: z
+    .string()
+    .regex(/^[0-9a-f]{16}$/, "Unexpected photo fingerprint")
+    .nullable(),
 });
 
 export type RegisterPhotoInput = z.infer<typeof registerPhotoSchema>;

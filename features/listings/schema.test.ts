@@ -166,6 +166,7 @@ describe("registerPhotoSchema", () => {
       width: 1600,
       height: 1200,
       bytes: 400000,
+      phash: "0f0f0f0f33cc55aa",
     });
     expect(result.success).toBe(true);
   });
@@ -176,7 +177,28 @@ describe("registerPhotoSchema", () => {
       width: 10,
       height: 10,
       bytes: 10,
+      phash: null,
     });
     expect(result.success).toBe(false);
+  });
+  describe("phash", () => {
+    const base = {
+      propertyId,
+      storagePath: `${userId}/${propertyId}/1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e.jpg`,
+      width: 1600,
+      height: 1200,
+      bytes: 400000,
+    };
+    it("accepts null when the photo could not be fingerprinted", () => {
+      expect(registerPhotoSchema.safeParse({ ...base, phash: null }).success).toBe(true);
+    });
+    it("rejects anything but 16 lowercase hex characters", () => {
+      for (const phash of ["0f0f", "0F0F0F0F33CC55AA", "x0f0f0f0f33cc55aa", "'; drop table--", 7]) {
+        expect(registerPhotoSchema.safeParse({ ...base, phash }).success).toBe(false);
+      }
+    });
+    it("is required, so a caller cannot skip the duplicate check by leaving it out", () => {
+      expect(registerPhotoSchema.safeParse(base).success).toBe(false);
+    });
   });
 });

@@ -10,7 +10,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { approveListingAction, setFeaturedAction } from "@/features/admin/actions";
 import { RejectListingForm } from "@/features/admin/components/reject-listing-form";
-import { getAdminListingById, getAuditLogForEntity } from "@/features/admin/queries";
+import {
+  getAdminListingById,
+  getAuditLogForEntity,
+  getListingPhotoMatches,
+} from "@/features/admin/queries";
+import { PhotoMatches } from "@/features/admin/components/photo-matches";
 import {
   ListingStatusBadge,
   listingStatusMeta,
@@ -28,9 +33,10 @@ export default async function AdminListingDetailPage({
   params,
 }: PageProps<"/admin/listings/[id]">) {
   const { id } = await params;
-  const [listing, history] = await Promise.all([
+  const [listing, history, photoMatches] = await Promise.all([
     getAdminListingById(id),
     getAuditLogForEntity("property", id),
+    getListingPhotoMatches(id),
   ]);
   if (!listing) notFound();
 
@@ -70,6 +76,8 @@ export default async function AdminListingDetailPage({
           This listing has no photos. Consider rejecting with a request for real photos.
         </Alert>
       ) : null}
+
+      <PhotoMatches photos={photos} matches={photoMatches} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-6">

@@ -247,13 +247,13 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string,"email": string | null,"first_name": string,"id": string,"is_active": boolean,"last_name": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                    "avatar_url": string | null,"created_at": string,"deleted_at": string | null,"email": string | null,"first_name": string,"id": string,"is_active": boolean,"last_name": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string
                   }
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string,"email"?: string | null,"first_name": string,"id": string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"first_name": string,"id": string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string,"email"?: string | null,"first_name"?: string,"id"?: string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"first_name"?: string,"id"?: string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -322,13 +322,13 @@ isOneToOne: false
                   ]
                 },"property_photos": {
                   Row: {
-                    "bytes": number | null,"created_at": string,"height": number | null,"id": string,"is_primary": boolean,"property_id": string,"sort_order": number,"storage_path": string,"width": number | null
+                    "bytes": number | null,"created_at": string,"height": number | null,"id": string,"is_primary": boolean,"phash": string | null,"property_id": string,"sort_order": number,"storage_path": string,"width": number | null
                   }
                   Insert: {
-                    "bytes"?: number | null,"created_at"?: string,"height"?: number | null,"id"?: string,"is_primary"?: boolean,"property_id": string,"sort_order"?: number,"storage_path": string,"width"?: number | null
+                    "bytes"?: number | null,"created_at"?: string,"height"?: number | null,"id"?: string,"is_primary"?: boolean,"phash"?: string | null,"property_id": string,"sort_order"?: number,"storage_path": string,"width"?: number | null
                   }
                   Update: {
-                    "bytes"?: number | null,"created_at"?: string,"height"?: number | null,"id"?: string,"is_primary"?: boolean,"property_id"?: string,"sort_order"?: number,"storage_path"?: string,"width"?: number | null
+                    "bytes"?: number | null,"created_at"?: string,"height"?: number | null,"id"?: string,"is_primary"?: boolean,"phash"?: string | null,"property_id"?: string,"sort_order"?: number,"storage_path"?: string,"width"?: number | null
                   }
                   Relationships: [
                     {
@@ -503,6 +503,9 @@ isOneToOne: false
 "current_user_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
                            },
+"delete_account_data":
+{ Args: { "p_user_id": string }; Returns: (string)[]
+                           },
 "get_booking_contacts":
 { Args: { "p_booking_id": string }; Returns: {
               "email": string,"full_name": string,"party": string,"phone": string
@@ -516,6 +519,11 @@ isOneToOne: false
                            },
 "is_privileged_session":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"listing_photo_matches":
+{ Args: { "p_property_id": string }; Returns: {
+              "distance": number,"match_photo_id": string,"match_property_id": string,"match_property_status": Database["public"]['Enums']["listing_status"],"match_property_title": string,"match_storage_path": string,"photo_id": string,"same_owner": boolean
+            }[]
                            },
 "mark_contact_message":
 { Args: { "p_id": number,"p_read": boolean }; Returns: undefined

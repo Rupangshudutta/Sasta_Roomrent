@@ -186,6 +186,24 @@ export const getAdminListingById = cache(async (id: string): Promise<AdminListin
   return (data as unknown as AdminListingDetail | null) ?? null;
 });
 
+export type ListingPhotoMatch =
+  Database["public"]["Functions"]["listing_photo_matches"]["Returns"][number];
+
+/**
+ * Photos of other listings that look the same as this listing's photos
+ * (perceptual hash within 6 bits, migration 0027). Admin only; an empty list
+ * also covers a failed lookup, which is logged, so the review page still loads.
+ */
+export const getListingPhotoMatches = cache(async (id: string): Promise<ListingPhotoMatch[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("listing_photo_matches", { p_property_id: id });
+  if (error) {
+    console.error("admin.getListingPhotoMatches failed", { code: error.code });
+    return [];
+  }
+  return data ?? [];
+});
+
 export const getAuditLogForEntity = cache(
   async (
     entity: string,

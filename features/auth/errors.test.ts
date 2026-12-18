@@ -6,7 +6,7 @@ import {
 } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
-import { mapSignInError, mapSignUpError } from "./errors";
+import { isSignUpDatabaseError, mapSignInError, mapSignUpError, phoneTakenError } from "./errors";
 
 // Shapes below mirror what auth-js throws: network failures are status 0 and
 // 5xx responses lose their error code (AuthRetryableFetchError).
@@ -150,5 +150,38 @@ describe("mapSignUpError", () => {
       message: expect.stringMatching(/temporarily/i),
     });
     expect(loggedEvents()[0]).toMatchObject({ event: "auth.register failed", status: 0 });
+  });
+});
+
+describe("one account per mobile number", () => {
+  it("recognises the error Supabase Auth returns when a trigger on auth.users fails", () => {
+    // What auth-js returned from a real GoTrue v2.177 when handle_new_user() hit profiles_phone_key.
+    expect(isSignUpDatabaseError(serverError("Database error saving new user"))).toBe(true);
+    // The Postgres message itself, in case a GoTrue version passes it through.
+    expect(
+      isSignUpDatabaseError(
+        new AuthApiError(
+          'duplicate key value violates unique constraint "profiles_phone_key"',
+          500,
+          "23505",
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("does not treat other sign-up failures as a database error", () => {
+    expect(isSignUpDatabaseError(networkDown())).toBe(false);
+    expect(isSignUpDatabaseError(serverError("Error sending confirmation email"))).toBe(false);
+    expect(
+      isSignUpDatabaseError(
+        new AuthApiError("User already registered", 422, "user_already_exists"),
+      ),
+    ).toBe(false);
+  });
+
+  it("points the taken-number message at the phone field", () => {
+    expect(phoneTakenError.code).toBe("conflict");
+    expect(phoneTakenError.fieldErrors?.phone).toHaveLength(1);
+    expect(phoneTakenError.message).toMatch(/mobile number/i);
   });
 });

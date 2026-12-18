@@ -18,7 +18,8 @@ import {
   rateLimitRules,
 } from "@/lib/security/rate-limit";
 
-import { mapSignInError, mapSignUpError } from "./errors";
+import { isSignUpDatabaseError, mapSignInError, mapSignUpError, phoneTakenError } from "./errors";
+import { isPhoneOnAnotherAccount } from "./phone-check";
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -47,6 +48,12 @@ export async function registerAction(
   if (!(await checkRateLimit(rateLimitRules.register)))
     return fail("rate_limited", rateLimitedMessage);
 
+  // One account per mobile number (0029). Checked before Supabase Auth so no auth user is
+  // created and no confirmation email goes out for a number that is already taken.
+  if ((await isPhoneOnAnotherAccount(input.phone, input.email)) === true) {
+    return fail(phoneTakenError.code, phoneTakenError.message, phoneTakenError.fieldErrors);
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: input.email,
@@ -67,6 +74,14 @@ export async function registerAction(
   });
 
   if (error) {
+    // Two sign-ups with one number at the same moment: the second fails on the unique index
+    // inside handle_new_user(), which Supabase Auth reports only as a generic database error.
+    if (
+      isSignUpDatabaseError(error) &&
+      (await isPhoneOnAnotherAccount(input.phone, input.email)) === true
+    ) {
+      return fail(phoneTakenError.code, phoneTakenError.message, phoneTakenError.fieldErrors);
+    }
     const mapped = mapSignUpError(error);
     return fail(mapped.code, mapped.message, mapped.fieldErrors);
   }

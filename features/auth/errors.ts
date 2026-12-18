@@ -42,6 +42,34 @@ function logFields(error: AuthError) {
   };
 }
 
+/**
+ * One mobile number per account (migration 0029). Shown on sign-up and on the profile pages.
+ * It names the field, like the email message does, so the person knows what to change;
+ * sign-up is rate limited and profile phone changes are too, so it cannot be used to look
+ * numbers up in bulk.
+ */
+export const phoneTakenError: MappedAuthError = {
+  code: "conflict",
+  message:
+    "This mobile number is already linked to another account. Sign in to that account, or use a different number.",
+  fieldErrors: { phone: ["Already linked to another account"] },
+};
+
+/**
+ * Supabase Auth's answer when a trigger on auth.users failed, e.g. handle_new_user() hitting
+ * the unique phone index because two sign-ups with one number raced past the pre-check.
+ * Through auth-js this arrives as a code-less 500 "Database error saving new user" (checked
+ * against GoTrue v2.177); the raw "duplicate key" text is matched too in case a GoTrue version
+ * passes the Postgres message through. Either way the caller re-checks the number before
+ * blaming it.
+ */
+export function isSignUpDatabaseError(error: AuthError): boolean {
+  return (
+    error.status === 500 &&
+    /database error saving new user|duplicate key value|unique constraint/i.test(error.message)
+  );
+}
+
 export function mapSignInError(error: AuthError): MappedAuthError {
   if (error.code === "invalid_credentials") {
     // Same message for an unknown email and a wrong password: do not reveal which accounts exist.

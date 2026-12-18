@@ -22,4 +22,6 @@ export const rateLimitRules = {
   otherCity: { scope: "other-city", limit: 5, windowSeconds: 24 * 60 * 60 },
   /** Per account: password re-checks before deleting the account. */
   deleteAccount: { scope: "delete-account", limit: 5, windowSeconds: 60 * 60 },
+  /** Changing the mobile number on a profile; a duplicate is refused, so cap lookups by number. */
+  phoneChange: { scope: "phone-change", limit: 5, windowSeconds: 24 * 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

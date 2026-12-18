@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { serverEnv } from "@/lib/config/server-env";
+import { logger } from "@/lib/logging/logger";
 import {
   interpretWebhookEvent,
   verifyWebhookSignature,
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
   }
 
   const now = new Date().toISOString();
+  let applyError: { code: string } | null = null;
   switch (instruction.kind) {
     case "mark_paid": {
       const { error } = await admin
@@ -85,8 +87,20 @@ export async function POST(request: NextRequest) {
         })
         .eq("razorpay_order_id", instruction.orderId)
         .in("status", ["created", "failed"]);
-      if (error && error.code !== "23505")
-        console.error("payments.webhook mark_paid failed", { code: error.code });
+      if (error?.code === "23505") {
+        // The booking already has a paid token, so this capture is a second charge for it.
+        // Razorpay keeps the money until someone refunds it: make it loud for the admin.
+        logger.error("payments.webhook duplicate_payment_needs_refund", {
+          orderId: instruction.orderId,
+          paymentId: instruction.paymentId,
+        });
+        await admin
+          .from("payment_events")
+          .update({ outcome: "duplicate_payment_needs_refund" })
+          .eq("event_id", eventId);
+      } else if (error) {
+        applyError = error;
+      }
       break;
     }
     case "mark_failed": {
@@ -100,7 +114,7 @@ export async function POST(request: NextRequest) {
         })
         .eq("razorpay_order_id", instruction.orderId)
         .eq("status", "created");
-      if (error) console.error("payments.webhook mark_failed failed", { code: error.code });
+      if (error) applyError = error;
       break;
     }
     case "mark_refunded": {
@@ -113,11 +127,22 @@ export async function POST(request: NextRequest) {
         })
         .eq("razorpay_payment_id", instruction.paymentId)
         .eq("status", "paid");
-      if (error) console.error("payments.webhook mark_refunded failed", { code: error.code });
+      if (error) applyError = error;
       break;
     }
     case "ignore":
       break;
+  }
+
+  if (applyError) {
+    // Forget the event so Razorpay's retry is processed instead of being taken for a duplicate.
+    // Answering 2xx here would lose the status change for good.
+    logger.error("payments.webhook apply failed", {
+      kind: instruction.kind,
+      code: applyError.code,
+    });
+    await admin.from("payment_events").delete().eq("event_id", eventId);
+    return NextResponse.json({ error: "could not apply event" }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true, handled: instruction.kind });

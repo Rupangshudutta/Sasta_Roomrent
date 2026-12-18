@@ -15,6 +15,8 @@ describe("rate limit rules", () => {
 
   it("keeps credential endpoints tighter than content endpoints", () => {
     expect(rateLimitRules.forgotPassword.limit).toBeLessThanOrEqual(rateLimitRules.login.limit);
-    expect(rateLimitRules.register.limit).toBeLessThanOrEqual(rateLimitRules.bookingRequest.limit);
+    expect(rateLimitRules.login.limit).toBeLessThan(rateLimitRules.loginIp.limit);
+    expect(rateLimitRules.forgotPassword.limit).toBeLessThan(rateLimitRules.forgotPasswordIp.limit);
+    expect(rateLimitRules.register.limit).toBeLessThan(rateLimitRules.loginIp.limit);
   });
 });

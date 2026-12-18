@@ -325,8 +325,7 @@ export async function registerPhotoAction(
       width,
       height,
       bytes,
-      // Postgres reads an "x"-prefixed string as hex bits for the bit(64) column.
-      phash: phash ? `x${phash}` : null,
+      phash,
     })
     .select("id")
     .single();

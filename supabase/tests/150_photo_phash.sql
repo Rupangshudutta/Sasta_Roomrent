@@ -10,9 +10,9 @@ update public.profiles set role = 'admin' where id = :'a_id';
 select id as id from public.cities where slug = 'bangalore' \gset city_
 
 -- Three hashes: base, base with 2 bits flipped (same photo, re-compressed), and one 32 bits away.
-\set base   'x0f0f0f0f33cc55aa'
-\set near   'x0f0f0f0f33cc55a9'
-\set far    'xf0f0f0f033cc55aa'
+\set base   '0f0f0f0f33cc55aa'
+\set near   '0f0f0f0f33cc55a9'
+\set far    'f0f0f0f033cc55aa'
 
 select tests.login(:'o_id');
 insert into public.properties (owner_id, title, property_type, rent_amount, address_line1, locality, city_id, state, pincode, contact_phone)
@@ -24,9 +24,11 @@ returning id \gset p2_
 
 insert into public.property_photos (property_id, storage_path, phash)
 values (:'p1_id', :'o_id' || '/' || :'p1_id' || '/a.jpg', :'base');
-select tests.assert((select phash = B'0000111100001111000011110000111100110011110011000101010110101010'
-                       from public.property_photos where property_id = :'p1_id'),
-                    'hex fingerprint is stored as 64 bits');
+select tests.assert(private.phash_distance('0f0f0f0f33cc55aa', 'f0f0f0f033cc55aa') = 32
+                and private.phash_distance('0000000000000000', 'ffffffffffffffff') = 64,
+                    'phash_distance counts differing bits');
+select tests.expect_error(format('insert into public.property_photos (property_id, storage_path, phash) values (%L, %L, %L)',
+  :'p1_id', :'o_id' || '/' || :'p1_id' || '/bad.jpg', 'NOT-A-HASH'), '23514', 'malformed fingerprint rejected');
 
 select tests.expect_error(format('insert into public.property_photos (property_id, storage_path, phash) values (%L, %L, %L)',
   :'p1_id', :'o_id' || '/' || :'p1_id' || '/b.jpg', :'base'), '23514', 'exact duplicate in one listing');
@@ -37,7 +39,7 @@ select set_config('tests.p1', :'p1_id', true);
 do $$
 begin
   insert into public.property_photos (property_id, storage_path, phash)
-  values (current_setting('tests.p1')::uuid, 'dup.jpg', 'x0f0f0f0f33cc55aa');
+  values (current_setting('tests.p1')::uuid, 'dup.jpg', '0f0f0f0f33cc55aa');
   raise exception 'expected the duplicate to be rejected';
 exception when check_violation then
   if sqlerrm <> 'this photo is already in this listing' then

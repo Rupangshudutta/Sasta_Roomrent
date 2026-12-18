@@ -519,7 +519,7 @@ isOneToOne: false
                            },
 "listing_photo_matches":
 { Args: { "p_property_id": string }; Returns: {
-              "distance": number,"match_photo_id": string,"match_property_id": string,"match_property_status": Database["public"]["Enums"]["listing_status"],"match_property_title": string,"match_storage_path": string,"photo_id": string,"same_owner": boolean
+              "distance": number,"match_photo_id": string,"match_property_id": string,"match_property_status": Database["public"]['Enums']["listing_status"],"match_property_title": string,"match_storage_path": string,"photo_id": string,"same_owner": boolean
             }[]
                            },
 "mark_contact_message":

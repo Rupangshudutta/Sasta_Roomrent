@@ -96,7 +96,7 @@ describe("toGreyscale", () => {
 });
 
 describe("parseHash and hammingDistance", () => {
-  it("reads the browser's hex form and Postgres's bit form as the same value", () => {
+  it("reads the hex form and the bit-string form as the same value", () => {
     const hex = "0f0f0f0f33cc55aa";
     const bits = BigInt(`0x${hex}`).toString(2).padStart(64, "0");
     expect(parseHash(hex)).toBe(parseHash(bits));

@@ -3,8 +3,9 @@
 -- The browser computes a 64-bit perceptual hash (dHash, lib/images/perceptual-hash.ts) of
 -- every photo before upload and sends it with the photo row. Resizing and JPEG
 -- re-compression barely change a dHash, so the same photo keeps (almost) the same value;
--- different photos differ in about 32 of the 64 bits. Two hashes are compared by Hamming
--- distance: bit_count(a # b).
+-- different photos differ in about 32 of the 64 bits. It is stored as 16 lowercase hex
+-- characters (text keeps the generated TypeScript type a plain string) and compared by
+-- Hamming distance: private.phash_distance(a, b) = bit_count of the XOR of the two bit strings.
 --
 -- 1. Inside one listing, a photo within 4 bits of an existing one is rejected
 --    (SAME_PHOTO_MAX_DISTANCE in lib/images/perceptual-hash.ts must match).
@@ -15,10 +16,25 @@
 -- The hash is reported by the client. Bypassing it only hurts the owner's own listing for
 -- rule 1; for rule 2 it is a moderation signal, not proof.
 
-alter table public.property_photos add column phash bit(64);
+alter table public.property_photos
+  add column phash text check (phash ~ '^[0-9a-f]{16}$');
 
 comment on column public.property_photos.phash is
-  'Perceptual hash (dHash) computed in the browser; null for older photos and images that could not be fingerprinted.';
+  'Perceptual hash (dHash, 16 hex characters) computed in the browser; null for older photos and images that could not be fingerprinted.';
+
+-- Number of differing bits between two hashes. Immutable and side-effect free, so it is safe
+-- for any role; it lives in `private` so it is not exposed as an API endpoint.
+create or replace function private.phash_distance(a text, b text)
+returns integer
+language sql
+immutable
+parallel safe
+set search_path = ''
+as $$
+  select bit_count(('x' || a)::bit(64) # ('x' || b)::bit(64))::integer
+$$;
+revoke all on function private.phash_distance(text, text) from public;
+grant execute on function private.phash_distance(text, text) to authenticated, service_role;
 
 -- Exact-match backstop for rule 1, and the lookup index for rule 2.
 create unique index property_photos_property_phash_idx
@@ -35,7 +51,8 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.phash is null then
+  -- A malformed value is left to the column's check constraint, which runs after this trigger.
+  if new.phash is null or new.phash !~ '^[0-9a-f]{16}$' then
     return new;
   end if;
   perform pg_advisory_xact_lock(hashtextextended('property_photos:' || new.property_id::text, 0));
@@ -44,7 +61,7 @@ begin
       from public.property_photos ph
      where ph.property_id = new.property_id
        and ph.phash is not null
-       and bit_count(ph.phash # new.phash) <= 4
+       and private.phash_distance(ph.phash, new.phash) <= 4
   ) then
     raise exception 'this photo is already in this listing' using errcode = '23514';
   end if;
@@ -93,12 +110,12 @@ begin
            op.title,
            op.status,
            op.owner_id = mine.owner_id,
-           bit_count(other.phash # mine.phash)::integer as dist
+           private.phash_distance(other.phash, mine.phash) as dist
       from mine
       join public.property_photos other
         on other.property_id <> p_property_id
        and other.phash is not null
-       and bit_count(other.phash # mine.phash) <= 6
+       and private.phash_distance(other.phash, mine.phash) <= 6
       join public.properties op on op.id = other.property_id
      order by dist, op.created_at
      limit 50;

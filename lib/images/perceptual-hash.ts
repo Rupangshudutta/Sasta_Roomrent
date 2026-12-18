@@ -108,9 +108,9 @@ export function dHashFromGreyscale(
 }
 
 /**
- * Reads a hash in either form we meet: 16 hex characters (what the browser
- * computes) or 64 "0"/"1" characters (how Postgres returns a `bit(64)`).
- * Returns null for anything else.
+ * Reads a hash as 16 hex characters (what the browser computes and the
+ * database stores) or, for convenience, 64 "0"/"1" characters. Returns null
+ * for anything else.
  */
 export function parseHash(value: string | null | undefined): bigint | null {
   if (!value) return null;

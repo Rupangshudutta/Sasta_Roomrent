@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { DeleteAccountForm } from "@/features/profile/components/delete-account-form";
 import { ChangePasswordForm, ProfileForm } from "@/features/profile/components/profile-forms";
 import { getCurrentUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/utils/format";
@@ -44,6 +45,15 @@ export default async function TenantProfilePage() {
         <CardHeader title="Password" />
         <CardBody>
           <ChangePasswordForm />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader
+          title="Delete account"
+          description="Permanently remove your account and personal details from Sasta Room."
+        />
+        <CardBody>
+          <DeleteAccountForm role="tenant" />
         </CardBody>
       </Card>
     </section>

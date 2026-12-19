@@ -537,9 +537,6 @@ isOneToOne: false
 "purge_rate_limits":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
-"release_expired_pending_signups":
-{ Args: { "p_limit"?: number }; Returns: number
-                           },
 "reject_listing":
 { Args: { "p_property_id": string,"p_reason": string }; Returns: {
               "address_line1": string,
@@ -595,6 +592,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"release_expired_pending_signups":
+{ Args: { "p_limit"?: number }; Returns: number
+                           },
 "request_city":
 { Args: { "p_name": string,"p_state": string }; Returns: number
                            },

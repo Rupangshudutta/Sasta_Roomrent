@@ -22,6 +22,10 @@ export const rateLimitRules = {
   contact: { scope: "contact", limit: 5, windowSeconds: 60 * 60 },
   bookingRequest: { scope: "booking", limit: 10, windowSeconds: 60 * 60 },
   paymentOrder: { scope: "pay-order", limit: 10, windowSeconds: 10 * 60 },
+  /** Per account: the pay screen asks every few seconds whether the gateway confirmed the payment. */
+  paymentStatus: { scope: "pay-status", limit: 120, windowSeconds: 10 * 60 },
+  /** Per account: saving payout details (each UPI check calls Paysharp). */
+  payoutDetails: { scope: "payout-details", limit: 10, windowSeconds: 60 * 60 },
   /** Saving a listing with a typed "Other" city; each new name adds a hidden city row. */
   otherCity: { scope: "other-city", limit: 5, windowSeconds: 24 * 60 * 60 },
   /** Per account: password re-checks before deleting the account. */

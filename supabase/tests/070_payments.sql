@@ -19,19 +19,19 @@ select tests.logout();
 
 -- end users cannot create payment rows
 select tests.login(:'t_id');
-select tests.expect_error(format($q$insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, razorpay_order_id) values (%L, %L, %L, 'booking_token', 499, 'order_test1')$q$, :'b_id', :'t_id', :'o_id'), '42501', 'tenant inserts payment');
+select tests.expect_error(format($q$insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, gateway, gateway_order_id) values (%L, %L, %L, 'booking_token', 499, 'paysharp', 'order_test1')$q$, :'b_id', :'t_id', :'o_id'), '42501', 'tenant inserts payment');
 select tests.logout();
 
 -- the server (privileged) creates and confirms
-insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, razorpay_order_id)
-values (:'b_id', :'t_id', :'o_id', 'booking_token', 499, 'order_test1') returning id \gset pay_
-update public.payments set status = 'paid', razorpay_payment_id = 'pay_test1', paid_at = now() where id = :'pay_id';
+insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, gateway, gateway_order_id)
+values (:'b_id', :'t_id', :'o_id', 'booking_token', 499, 'paysharp', 'order_test1') returning id \gset pay_
+update public.payments set status = 'paid', gateway_payment_id = 'pay_test1', paid_at = now() where id = :'pay_id';
 select tests.assert(exists (select 1 from public.notifications where user_id = :'o_id' and title = 'Booking token received'), 'owner notified of payment');
 select tests.assert(exists (select 1 from public.notifications where user_id = :'t_id' and title = 'Payment confirmed'), 'tenant notified of payment');
 
 -- a second paid token for the same booking is impossible
-insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, razorpay_order_id)
-values (:'b_id', :'t_id', :'o_id', 'booking_token', 499, 'order_test2') returning id \gset pay2_
+insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, gateway, gateway_order_id)
+values (:'b_id', :'t_id', :'o_id', 'booking_token', 499, 'paysharp', 'order_test2') returning id \gset pay2_
 select tests.expect_error(format('update public.payments set status = ''paid'' where id = %L', :'pay2_id'), '23505', 'second paid token');
 
 -- reads: payer, payee, admin yes; stranger no; users cannot update

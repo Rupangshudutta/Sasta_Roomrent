@@ -45,12 +45,33 @@ describe("parseServerEnv", () => {
   });
 });
 
+describe("payment gateway settings", () => {
+  it("defaults Cashfree to sandbox and Zoho to the India data centre", () => {
+    const env = parseServerEnv({});
+    expect(env.CASHFREE_ENVIRONMENT).toBe("sandbox");
+    expect(env.ZOHO_PAYMENTS_API_BASE_URL).toBe("https://payments.zoho.in/api/v1");
+    expect(env.ZOHO_PAYMENTS_TEST_MODE).toBe(false);
+  });
+
+  it("rejects a short Paysharp webhook token and a payout key that is not 32 bytes", () => {
+    expect(() => parseServerEnv({ PAYSHARP_WEBHOOK_TOKEN: "short" })).toThrow(EnvValidationError);
+    expect(() => parseServerEnv({ PAYOUT_DATA_KEY: Buffer.alloc(16).toString("base64") })).toThrow(
+      /PAYOUT_DATA_KEY/,
+    );
+    expect(
+      parseServerEnv({ PAYOUT_DATA_KEY: Buffer.alloc(32, 1).toString("base64") }).PAYOUT_DATA_KEY,
+    ).toBeDefined();
+  });
+
+  it("rejects a non-numeric Zoho account id", () => {
+    expect(() => parseServerEnv({ ZOHO_PAYMENTS_ACCOUNT_ID: "abc" })).toThrow(EnvValidationError);
+  });
+});
+
 describe("missingForCapability", () => {
   it("lists exactly the unset names for a capability", () => {
-    expect(missingForCapability("payments", { RAZORPAY_KEY_ID: "a" })).toEqual([
-      "RAZORPAY_KEY_SECRET",
-      "RAZORPAY_WEBHOOK_SECRET",
-      "NEXT_PUBLIC_RAZORPAY_KEY_ID",
+    expect(missingForCapability("cashfree", { CASHFREE_CLIENT_ID: "a" })).toEqual([
+      "CASHFREE_CLIENT_SECRET",
     ]);
   });
 

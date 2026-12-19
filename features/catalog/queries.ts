@@ -84,6 +84,7 @@ const fallbackSettings: PlatformSettings = {
   booking_token_amount: 499,
   auto_approve_listings: false,
   max_photos_per_listing: 10,
+  payment_gateway: "paysharp",
   updated_at: new Date(0).toISOString(),
 };
 

@@ -26,7 +26,7 @@ export default async function TenantPaymentsPage() {
         <EmptyState
           Icon={CreditCard}
           title="No payments yet"
-          body="When you pay a booking token it will appear here with its Razorpay reference."
+          body="When you pay a booking token it will appear here with its payment reference."
         />
       ) : (
         <div className="rounded-card border-border/60 overflow-x-auto border bg-white">
@@ -60,7 +60,7 @@ export default async function TenantPaymentsPage() {
                   <td className="px-4 py-3 capitalize">{p.purpose.replace("_", " ")}</td>
                   <td className="px-4 py-3 font-medium">{formatInr(p.amount)}</td>
                   <td className="px-4 py-3 font-mono text-xs">
-                    {p.razorpay_payment_id ?? p.razorpay_order_id}
+                    {p.gateway_payment_id ?? p.gateway_order_id}
                   </td>
                   <td className="px-4 py-3">
                     <Badge tone={tone[p.status]}>{label[p.status]}</Badge>

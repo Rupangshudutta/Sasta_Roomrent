@@ -10,9 +10,11 @@
  *
  * Values are identical to the former `netlify.toml` [[headers]] block.
  *
- * CSP: scripts only from us and Razorpay Checkout; 'unsafe-inline' is required by Next.js
- * hydration scripts until nonces are wired through proxy.ts. Images cover Supabase Storage
- * and the Unsplash city imagery. Frames: Razorpay's modal only.
+ * CSP: scripts only from us and the backup gateways' checkouts (Cashfree JS SDK, Zoho Payments
+ * widget); 'unsafe-inline' is required by Next.js hydration scripts until nonces are wired
+ * through proxy.ts. Images cover Supabase Storage, the Unsplash city imagery and the
+ * checkouts' logos. Frames: the Cashfree and Zoho checkout windows only. Paysharp needs no
+ * entry: its QR code is a data: image and its UPI links open the customer's UPI app.
  */
 export const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -23,6 +25,6 @@ export const securityHeaders = [
   {
     key: "Content-Security-Policy",
     value:
-      "default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://*.razorpay.com; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; object-src 'none'; base-uri 'self'; form-action 'self' https://api.razorpay.com; frame-ancestors 'none'; upgrade-insecure-requests",
+      "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://static.zohocdn.com; style-src 'self' 'unsafe-inline' https://static.zohocdn.com; img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://*.cashfree.com https://*.zohocdn.com; font-src 'self' data: https://static.zohocdn.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.cashfree.com https://*.zoho.in https://*.zohocdn.com; frame-src https://*.cashfree.com https://*.zoho.in https://*.zohocdn.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://*.zoho.in; frame-ancestors 'none'; upgrade-insecure-requests",
   },
 ] as const satisfies ReadonlyArray<{ key: string; value: string }>;

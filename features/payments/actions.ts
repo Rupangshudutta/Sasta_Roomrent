@@ -4,40 +4,96 @@ import { revalidatePath } from "next/cache";
 
 import { getBookingById } from "@/features/bookings/queries";
 import { getPlatformSettings } from "@/features/catalog/queries";
-import { fail, ok, type ActionResult } from "@/lib/actions/result";
+import { fail, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
 import { getCurrentUser } from "@/lib/auth/session";
-import { checkRateLimit, rateLimitedMessage, rateLimitRules } from "@/lib/security/rate-limit";
+import { invalidateSharedCache } from "@/lib/cache/shared-cache";
 import { publicEnv } from "@/lib/config/public-env";
 import { serverEnv } from "@/lib/config/server-env";
-import { getRazorpay, paymentsAvailable, toPaise } from "@/lib/razorpay/client";
-import { verifyCheckoutSignature } from "@/lib/razorpay/verify";
+import { logger } from "@/lib/logging/logger";
+import { ZOHO_SESSION_SECONDS } from "@/lib/payments/gateways/zoho";
+import { parseCheckout, reconcilePayment, type ReconcileRow } from "@/lib/payments/reconcile";
+import {
+  getActiveGatewayId,
+  getGateway,
+  isGatewayConfigured,
+  paymentsAvailable,
+} from "@/lib/payments/registry";
+import {
+  gatewayLabels,
+  newOrderReference,
+  type CheckoutHandle,
+  type ClientCheckout,
+  type GatewayId,
+} from "@/lib/payments/types";
+import { checkRateLimit, rateLimitedMessage, rateLimitRules } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { PUBLIC_DATA_TAG } from "@/lib/supabase/public";
+import { createClient } from "@/lib/supabase/server";
+
+import { checkPaymentSchema, createOrderSchema, paymentGatewaySchema } from "./schema";
 
 /**
- * Booking token flow (feature-flagged):
- *  1. createBookingTokenOrderAction: tenant with an ACCEPTED booking asks to pay.
- *     We create a Razorpay order and a `payments` row (status=created) with the
- *     service role (users cannot write payments).
- *  2. Razorpay Checkout runs in the browser.
- *  3. verifyCheckoutAction: the browser hands back order/payment/signature; we
- *     verify HMAC(key_secret, order|payment) and mark the row paid.
- *  4. The webhook (app/api/payments/webhook) confirms or corrects the status
- *     independently; both paths are idempotent.
+ * Booking token flow (feature-flagged), the same for every gateway:
+ *  1. createBookingTokenOrderAction: the tenant of an ACCEPTED booking asks to pay. We write
+ *     the `payments` row first (status=created, the admin's chosen gateway), then open the
+ *     order at the gateway and store the browser handle (session id / UPI link / QR).
+ *  2. The browser runs that gateway's checkout (UPI app or QR, Cashfree SDK, Zoho widget).
+ *  3. checkPaymentStatusAction: the browser asks us to check; we ask the GATEWAY's API.
+ *  4. Webhooks (app/api/payments/webhook/[gateway]) trigger the same check independently.
+ *  Only lib/payments/reconcile.ts changes a status, always from the gateway's own answer.
  */
-export type CreateOrderResult = ActionResult<{
-  orderId: string;
-  amountPaise: number;
-  currency: "INR";
-  keyId: string;
+export type CreateOrderData = {
+  paymentId: string;
+  gateway: GatewayId;
+  amount: number;
   description: string;
-  prefill: { name: string; email: string; contact: string };
-}>;
+  checkout: ClientCheckout;
+  prefill: { name: string; email: string; phone: string };
+};
 
-export async function createBookingTokenOrderAction(bookingId: string): Promise<CreateOrderResult> {
+type PaymentStatusValue = ReconcileRow["status"];
+
+function revalidatePayment(bookingId: string) {
+  revalidatePath(`/dashboard/bookings/${bookingId}`);
+  revalidatePath(`/owner/bookings/${bookingId}`);
+  revalidatePath("/dashboard/payments");
+  revalidatePath("/admin/payments");
+}
+
+/** Zoho sessions end after 15 minutes; leave a 2-minute margin for the customer to finish. */
+function zohoSessionExpired(handle: CheckoutHandle): boolean {
+  if (handle.kind !== "zoho") return false;
+  return Date.now() - Date.parse(handle.createdAt) > (ZOHO_SESSION_SECONDS - 120) * 1000;
+}
+
+function handleFits(handle: CheckoutHandle, device: "mobile" | "desktop"): boolean {
+  if (handle.kind === "paysharp_intent") return device === "mobile";
+  if (handle.kind === "paysharp_qr") return device === "desktop";
+  return !zohoSessionExpired(handle);
+}
+
+function toClient(handle: CheckoutHandle): ClientCheckout {
+  if (handle.kind !== "zoho") return handle;
+  return {
+    ...handle,
+    accountId: serverEnv.ZOHO_PAYMENTS_ACCOUNT_ID ?? "",
+    apiKey: serverEnv.ZOHO_PAYMENTS_API_KEY ?? "",
+    testMode: serverEnv.ZOHO_PAYMENTS_TEST_MODE,
+  };
+}
+
+export async function createBookingTokenOrderAction(input: {
+  bookingId: string;
+  device: "mobile" | "desktop";
+}): Promise<ActionResult<CreateOrderData>> {
   if (!paymentsAvailable()) return fail("forbidden", "Online payments are not available yet.");
+  const parsed = createOrderSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { bookingId, device } = parsed.data;
+
   const user = await getCurrentUser();
   if (!user) return fail("unauthenticated", "Please sign in again.");
-  // Each call creates a Razorpay order; cap it so a stuck client cannot mint hundreds.
+  // Each call can open an order at the gateway; cap it so a stuck client cannot mint hundreds.
   if (!(await checkRateLimit(rateLimitRules.paymentOrder, user.id)))
     return fail("rate_limited", rateLimitedMessage);
 
@@ -45,159 +101,241 @@ export async function createBookingTokenOrderAction(bookingId: string): Promise<
   if (!booking || booking.tenant_id !== user.id) return fail("not_found", "Booking not found.");
   if (booking.status !== "accepted")
     return fail("forbidden", "The booking token can be paid once the owner has accepted.");
+  if (!user.phone)
+    return fail("validation", "Add your mobile number in your profile before paying.");
 
   const settings = await getPlatformSettings();
   const amount = Number(settings.booking_token_amount);
   if (!(amount > 0)) return fail("forbidden", "No booking token is required for this platform.");
 
+  let gateway: GatewayId;
+  try {
+    gateway = await getActiveGatewayId();
+  } catch {
+    return fail("upstream", "Could not start the payment. Please try again in a moment.");
+  }
+  if (!isGatewayConfigured(gateway)) {
+    logger.error("payments.active_gateway_not_configured", { gateway });
+    return fail("forbidden", "Online payments are paused right now. Please try again later.");
+  }
+
+  const description = `Booking token · ${booking.property?.title ?? "Sasta Room"}`;
+  const prefill = {
+    name: `${user.firstName} ${user.lastName}`.trim(),
+    email: user.email ?? "",
+    phone: user.phone,
+  };
   const admin = createAdminClient();
-  const { data: existing } = await admin
+  const { data: existing, error: readError } = await admin
     .from("payments")
-    .select("id, status, razorpay_order_id")
+    .select("id, gateway, gateway_order_id, gateway_payment_id, status, checkout, amount")
     .eq("booking_id", bookingId)
     .eq("purpose", "booking_token")
     .in("status", ["paid", "created"])
     .order("created_at", { ascending: false });
+  if (readError) return fail("upstream", "Could not start the payment. Please try again.");
   if (existing?.some((p) => p.status === "paid"))
     return fail("conflict", "The booking token for this request is already paid.");
 
-  const prefill = {
-    name: `${user.firstName} ${user.lastName}`.trim(),
-    email: user.email ?? "",
-    contact: user.phone ? `+91${user.phone}` : "",
-  };
-  const keyId = publicEnv.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? serverEnv.RAZORPAY_KEY_ID ?? "";
-  const description = `Booking token · ${booking.property?.title ?? "Sasta Room"}`;
-
-  // Reuse the open order instead of minting a new one. Two open orders for one booking
-  // (a second tab, a double click) can both be paid, and the one-paid-token index then
-  // leaves the second payment captured by Razorpay but recorded nowhere. Razorpay refuses
-  // a second successful payment on the same order, so one order per booking means one charge.
+  // One open order per booking (payments_one_open_order_idx), so a second tab or a double
+  // click reuses it instead of opening a second chargeable order. Check it with its gateway
+  // first: it may have been paid a moment ago.
   const open = existing?.find((p) => p.status === "created");
   if (open) {
+    let outcome;
     try {
-      const order = await getRazorpay().orders.fetch(open.razorpay_order_id);
-      if (order.status !== "paid" && Number(order.amount) === toPaise(amount)) {
+      outcome = await reconcilePayment(open);
+    } catch (error) {
+      logger.error("payments.createOrder reconcile_open_failed", {
+        gateway: open.gateway,
+        code:
+          (error as { code?: string }).code ?? (error instanceof Error ? error.message : "unknown"),
+      });
+      // Could not read the old order: refuse rather than risk a second charge.
+      return fail("upstream", "Could not start the payment. Please try again in a moment.");
+    }
+    if (outcome !== "created" && outcome !== "failed") {
+      revalidatePayment(bookingId);
+      return fail("conflict", "Your payment is confirmed. Refresh this page.");
+    }
+    if (outcome === "created") {
+      const handle = parseCheckout(open.checkout);
+      if (
+        open.gateway === gateway &&
+        handle &&
+        Number(open.amount) === amount &&
+        handleFits(handle, device)
+      )
         return ok({
-          orderId: order.id,
-          amountPaise: Number(order.amount),
-          currency: "INR",
-          keyId,
+          paymentId: open.id,
+          gateway,
+          amount,
           description,
+          checkout: toClient(handle),
           prefill,
         });
-      }
-      if (order.status === "paid")
-        return fail(
-          "conflict",
-          "Your payment is being confirmed. Refresh this page in a minute before paying again.",
-        );
-    } catch (error) {
-      // Could not read the old order: refuse rather than risk a second charge.
-      console.error("payments.createOrder fetch existing failed", {
-        error: error instanceof Error ? error.message : "unknown",
-      });
-      return fail("upstream", "Could not start the payment. Please try again in a moment.");
+      // Different gateway, device or amount, or an expired session: retire it. If it is still
+      // paid later, its webhook records the payment (failed -> paid is allowed) and a second
+      // token for the same booking is flagged for refund.
+      await admin
+        .from("payments")
+        .update({ status: "failed", failure_reason: "Superseded by a new payment attempt" })
+        .eq("id", open.id)
+        .eq("status", "created");
     }
   }
 
-  try {
-    const order = await getRazorpay().orders.create({
-      amount: toPaise(amount),
-      currency: "INR",
-      receipt: `bk_${bookingId.slice(0, 32)}`,
-      notes: { booking_id: bookingId, purpose: "booking_token", tenant_id: user.id },
-    });
-
-    const { error } = await admin.from("payments").insert({
+  const orderRef = newOrderReference();
+  const siteUrl = publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
+  const { data: row, error: insertError } = await admin
+    .from("payments")
+    .insert({
       booking_id: bookingId,
       payer_id: user.id,
       payee_id: booking.owner_id,
       purpose: "booking_token",
       amount,
-      razorpay_order_id: order.id,
+      gateway,
+      gateway_order_id: orderRef,
       status: "created",
-    });
-    if (error?.code === "23505") {
-      // Another request opened an order for this booking a moment ago (payments_one_open_order_idx).
-      return fail("conflict", "A payment for this booking is already open. Please try again.");
-    }
-    if (error) {
-      console.error("payments.createOrder insert failed", { code: error.code });
-      return fail("upstream", "Could not start the payment. Please try again.");
-    }
+    })
+    .select("id")
+    .single();
+  if (insertError?.code === "23505")
+    return fail("conflict", "A payment for this booking is already open. Please try again.");
+  if (insertError || !row) {
+    logger.error("payments.createOrder insert_failed", { code: insertError?.code ?? "no_row" });
+    return fail("upstream", "Could not start the payment. Please try again.");
+  }
 
-    return ok({
-      orderId: order.id,
-      amountPaise: Number(order.amount),
-      currency: "INR",
-      keyId,
+  let handle: CheckoutHandle;
+  try {
+    handle = await getGateway(gateway).createOrder({
+      orderRef,
+      amountInr: amount,
       description,
-      prefill,
+      customer: {
+        id: user.id,
+        name: prefill.name || "Sasta Room tenant",
+        email: user.email,
+        phone: user.phone,
+      },
+      device,
+      notifyUrl: `${siteUrl}/api/payments/webhook/${gateway}`,
+      returnUrl: `${siteUrl}/dashboard/bookings/${bookingId}`,
     });
   } catch (error) {
-    console.error("payments.createOrder failed", {
-      error: error instanceof Error ? error.message : "unknown",
+    logger.error("payments.createOrder gateway_failed", {
+      gateway,
+      status: (error as { status?: number }).status ?? null,
+      code: (error as { gatewayCode?: string | null }).gatewayCode ?? null,
     });
-    return fail("upstream", "Razorpay could not create the order. Please try again in a moment.");
-  }
-}
-
-export async function verifyCheckoutAction(input: {
-  bookingId: string;
-  orderId: string;
-  paymentId: string;
-  signature: string;
-}): Promise<ActionResult<{ status: "paid" }>> {
-  if (!paymentsAvailable() || !serverEnv.RAZORPAY_KEY_SECRET)
-    return fail("forbidden", "Online payments are not available.");
-  const user = await getCurrentUser();
-  if (!user) return fail("unauthenticated", "Please sign in again.");
-
-  const valid = verifyCheckoutSignature(
-    { orderId: input.orderId, paymentId: input.paymentId, signature: input.signature },
-    serverEnv.RAZORPAY_KEY_SECRET,
-  );
-  if (!valid) {
-    console.error("payments.verify signature mismatch", { orderId: input.orderId });
+    await admin
+      .from("payments")
+      .update({ status: "failed", failure_reason: "Could not open the payment with the gateway" })
+      .eq("id", row.id)
+      .eq("status", "created");
     return fail(
-      "forbidden",
-      "Payment signature could not be verified. If money was deducted it will be reconciled automatically.",
+      "upstream",
+      `${gatewayLabels[gateway]} could not start the payment. Please try again in a moment.`,
     );
   }
 
-  const admin = createAdminClient();
-  const { data: payment } = await admin
+  const { error: saveError } = await admin
     .from("payments")
-    .select("id, status, payer_id, booking_id")
-    .eq("razorpay_order_id", input.orderId)
+    .update({ checkout: handle })
+    .eq("id", row.id);
+  if (saveError) logger.warn("payments.createOrder save_checkout_failed", { code: saveError.code });
+
+  return ok({
+    paymentId: row.id,
+    gateway,
+    amount,
+    description,
+    checkout: toClient(handle),
+    prefill,
+  });
+}
+
+/** The browser's "did it go through?" check. The answer comes from the gateway's API. */
+export async function checkPaymentStatusAction(input: {
+  paymentId: string;
+}): Promise<ActionResult<{ status: PaymentStatusValue }>> {
+  if (!paymentsAvailable()) return fail("forbidden", "Online payments are not available.");
+  const parsed = checkPaymentSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthenticated", "Please sign in again.");
+  if (!(await checkRateLimit(rateLimitRules.paymentStatus, user.id)))
+    return fail("rate_limited", rateLimitedMessage);
+
+  const { data: payment } = await createAdminClient()
+    .from("payments")
+    .select(
+      "id, gateway, gateway_order_id, gateway_payment_id, status, checkout, payer_id, booking_id",
+    )
+    .eq("id", parsed.data.paymentId)
     .maybeSingle();
-  if (!payment || payment.payer_id !== user.id || payment.booking_id !== input.bookingId)
-    return fail("not_found", "Payment not found.");
+  if (!payment || payment.payer_id !== user.id) return fail("not_found", "Payment not found.");
+  if (payment.status !== "created") return ok({ status: payment.status });
 
-  if (payment.status !== "paid") {
-    const { error } = await admin
-      .from("payments")
-      .update({
-        status: "paid",
-        razorpay_payment_id: input.paymentId,
-        razorpay_signature: input.signature,
-        paid_at: new Date().toISOString(),
-      })
-      .eq("id", payment.id)
-      .eq("status", "created");
-    if (error && error.code !== "23505") {
-      console.error("payments.verify update failed", { code: error.code });
-      return fail(
-        "upstream",
-        "Payment received but could not be recorded. Our team will reconcile it.",
-      );
-    }
+  let outcome;
+  try {
+    outcome = await reconcilePayment(payment);
+  } catch (error) {
+    logger.warn("payments.check failed", {
+      gateway: payment.gateway,
+      code: (error as { code?: string }).code ?? (error instanceof Error ? error.name : "unknown"),
+    });
+    return fail(
+      "upstream",
+      "Could not check the payment just now. If money was deducted it will be confirmed automatically.",
+    );
   }
+  const status: PaymentStatusValue =
+    outcome === "duplicate_payment_needs_refund" ? "created" : outcome;
+  if (status !== "created") revalidatePayment(payment.booking_id);
+  if (status === "paid") return ok({ status }, "Payment confirmed. Thank you!");
+  if (status === "failed")
+    return ok({ status }, "The payment did not go through. You can try again.");
+  return ok({ status });
+}
 
-  revalidatePath(`/dashboard/bookings/${input.bookingId}`);
-  revalidatePath(`/owner/bookings/${input.bookingId}`);
-  revalidatePath("/dashboard/payments");
+/** Admin: which gateway new orders use. Postgres RLS also limits the update to admins. */
+export async function setPaymentGatewayAction(
+  _prev: ActionResult<{ gateway: GatewayId }> | undefined,
+  formData: FormData,
+): Promise<ActionResult<{ gateway: GatewayId }>> {
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthenticated", "Please sign in again.");
+  if (user.role !== "admin") return fail("forbidden", "Admins only.");
+  const parsed = paymentGatewaySchema.safeParse({ gateway: formData.get("gateway") });
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { gateway } = parsed.data;
+  if (!isGatewayConfigured(gateway))
+    return fail(
+      "validation",
+      `${gatewayLabels[gateway]} is missing its keys on the server. Add them first, then switch.`,
+    );
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("platform_settings")
+    .update({ payment_gateway: gateway })
+    .eq("id", 1)
+    .select("payment_gateway");
+  if (error || !data?.length) {
+    logger.error("payments.set_gateway failed", { code: error?.code ?? "no_row" });
+    return fail("upstream", "Could not save the payment gateway. Please try again.");
+  }
+  await createAdminClient().from("audit_log").insert({
+    actor_id: user.id,
+    action: "payments.set_gateway",
+    entity: "platform_settings",
+    entity_id: "1",
+    details: { gateway },
+  });
+  invalidateSharedCache(PUBLIC_DATA_TAG);
   revalidatePath("/admin/payments");
-  return ok({ status: "paid" }, "Payment confirmed. Thank you!");
+  return ok({ gateway }, `New payments now use ${gatewayLabels[gateway]}.`);
 }

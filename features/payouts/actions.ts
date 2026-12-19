@@ -1,0 +1,200 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { fail, formDataToObject, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
+import { getCurrentUser } from "@/lib/auth/session";
+import { serverEnv } from "@/lib/config/server-env";
+import { logger } from "@/lib/logging/logger";
+import { validateUpiId } from "@/lib/payments/gateways/paysharp";
+import { isGatewayConfigured } from "@/lib/payments/registry";
+import { decryptField, encryptField } from "@/lib/payouts/crypto";
+import { checkRateLimit, rateLimitedMessage, rateLimitRules } from "@/lib/security/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+import { payoutDetailsSchema } from "./schema";
+
+/**
+ * Owner payout details. Writes use the service role because the account number must be
+ * encrypted with a server-only key before it reaches Postgres; the role check here is
+ * repeated by a trigger in Postgres (only an active owner account can hold a row), and the
+ * ciphertext column is never granted to API roles.
+ */
+type SaveResult = ActionResult<{ method: "bank_account" | "upi"; verified: boolean }>;
+
+const BANK_NOTE = "Our team checks bank details before the first payout.";
+
+export async function savePayoutDetailsAction(
+  _prev: SaveResult | undefined,
+  formData: FormData,
+): Promise<SaveResult> {
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthenticated", "Please sign in again.");
+  if (user.role !== "owner") return fail("forbidden", "Only room owners can add payout details.");
+  if (!(await checkRateLimit(rateLimitRules.payoutDetails, user.id)))
+    return fail("rate_limited", rateLimitedMessage);
+
+  const parsed = payoutDetailsSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return fromZodError(parsed.error);
+  const input = parsed.data;
+  const admin = createAdminClient();
+
+  let row;
+  if (input.method === "bank_account") {
+    const key = serverEnv.PAYOUT_DATA_KEY;
+    if (!key) {
+      logger.error("payouts.save missing_key");
+      return fail(
+        "upstream",
+        "Bank details cannot be saved right now. Please try again later or use a UPI ID.",
+      );
+    }
+    row = {
+      owner_id: user.id,
+      method: input.method,
+      account_holder_name: input.accountHolderName,
+      bank_account_ciphertext: encryptField(input.accountNumber, key, user.id),
+      bank_account_last4: input.accountNumber.slice(-4),
+      bank_ifsc: input.ifsc,
+      upi_vpa: null,
+      verification_status: "unverified" as const,
+      verified_name: null,
+      verification_note: BANK_NOTE,
+      verified_at: null,
+    };
+  } else {
+    // Check the UPI ID with Paysharp when it is configured. A UPI ID that does not exist is
+    // refused; an unreachable Paysharp only leaves the ID unverified.
+    let verification: {
+      status: "verified" | "unverified";
+      name: string | null;
+      note: string | null;
+    } = {
+      status: "unverified",
+      name: null,
+      note: "We could not check this UPI ID yet. Our team will check it before the first payout.",
+    };
+    if (isGatewayConfigured("paysharp")) {
+      try {
+        const result = await validateUpiId(input.upiId);
+        if (!result.valid)
+          return fail("validation", "Please fix the highlighted fields.", {
+            upiId: ["This UPI ID was not found. Check it in your UPI app and try again."],
+          });
+        verification = { status: "verified", name: result.name, note: null };
+      } catch (error) {
+        logger.warn("payouts.upi_check failed", {
+          status: (error as { status?: number }).status ?? null,
+        });
+      }
+    }
+    row = {
+      owner_id: user.id,
+      method: input.method,
+      account_holder_name: input.accountHolderName,
+      bank_account_ciphertext: null,
+      bank_account_last4: null,
+      bank_ifsc: null,
+      upi_vpa: input.upiId,
+      verification_status: verification.status,
+      verified_name: verification.name?.slice(0, 200) ?? null,
+      verification_note: verification.note,
+      verified_at: verification.status === "verified" ? new Date().toISOString() : null,
+    };
+  }
+
+  const { error } = await admin
+    .from("owner_payout_accounts")
+    .upsert(row, { onConflict: "owner_id" });
+  if (error) {
+    logger.error("payouts.save failed", { code: error.code });
+    return fail(
+      error.code === "42501" ? "forbidden" : "upstream",
+      error.code === "42501"
+        ? "Only room owners can add payout details."
+        : "Could not save your payout details. Please try again.",
+    );
+  }
+  await admin.from("audit_log").insert({
+    actor_id: user.id,
+    action: "payout.save",
+    entity: "owner_payout_account",
+    entity_id: user.id,
+    details: {
+      method: row.method,
+      last4: row.bank_account_last4,
+      verification: row.verification_status,
+    },
+  });
+
+  revalidatePath("/owner/payouts");
+  revalidatePath("/admin/payouts");
+  const verified = row.verification_status === "verified";
+  return ok(
+    { method: row.method, verified },
+    verified
+      ? `UPI ID verified${row.verified_name ? ` for ${row.verified_name}` : ""}. Payouts will go here.`
+      : input.method === "bank_account"
+        ? "Bank details saved. Our team checks them before the first payout."
+        : "UPI ID saved. Our team will check it before the first payout.",
+  );
+}
+
+export async function removePayoutDetailsAction(): Promise<ActionResult<undefined>> {
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthenticated", "Please sign in again.");
+  if (user.role !== "owner") return fail("forbidden", "Only room owners have payout details.");
+  const admin = createAdminClient();
+  const { error } = await admin.from("owner_payout_accounts").delete().eq("owner_id", user.id);
+  if (error) return fail("upstream", "Could not remove your payout details. Please try again.");
+  await admin.from("audit_log").insert({
+    actor_id: user.id,
+    action: "payout.remove",
+    entity: "owner_payout_account",
+    entity_id: user.id,
+  });
+  revalidatePath("/owner/payouts");
+  revalidatePath("/admin/payouts");
+  return ok(undefined, "Payout details removed.");
+}
+
+/**
+ * Admin only: the full account number, for a manual payout. Every reveal is audited with the
+ * admin's id, and nothing is cached or logged with the number in it.
+ */
+export async function revealPayoutAccountNumberAction(
+  ownerId: string,
+): Promise<ActionResult<{ accountNumber: string }>> {
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthenticated", "Please sign in again.");
+  if (user.role !== "admin") return fail("forbidden", "Admins only.");
+  if (!/^[0-9a-f-]{36}$/i.test(ownerId)) return fail("validation", "Invalid owner.");
+  const key = serverEnv.PAYOUT_DATA_KEY;
+  if (!key) return fail("upstream", "The payout data key is not configured on the server.");
+
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("owner_payout_accounts")
+    .select("bank_account_ciphertext")
+    .eq("owner_id", ownerId)
+    .maybeSingle();
+  if (!data?.bank_account_ciphertext) return fail("not_found", "No bank account on file.");
+
+  let accountNumber: string;
+  try {
+    accountNumber = decryptField(data.bank_account_ciphertext, key, ownerId);
+  } catch {
+    logger.error("payouts.reveal decrypt_failed", { ownerId });
+    return fail(
+      "upstream",
+      "This account number could not be decrypted. Ask the owner to enter it again.",
+    );
+  }
+  await admin.from("audit_log").insert({
+    actor_id: user.id,
+    action: "payout.reveal_account",
+    entity: "owner_payout_account",
+    entity_id: ownerId,
+  });
+  return ok({ accountNumber });
+}

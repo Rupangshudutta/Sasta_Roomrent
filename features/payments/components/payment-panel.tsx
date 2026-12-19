@@ -53,7 +53,7 @@ export function PaymentPanel({
             <CheckCircle2 className="h-5 w-5" aria-hidden /> Paid {formatInr(paid.amount)} on{" "}
             {formatDateTime(paid.paid_at ?? paid.created_at)}
             <span className="text-muted font-normal">
-              · ref {paid.razorpay_payment_id ?? paid.razorpay_order_id}
+              · ref {paid.gateway_payment_id ?? paid.gateway_order_id}
             </span>
           </p>
         ) : refunded ? (

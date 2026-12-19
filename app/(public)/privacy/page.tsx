@@ -28,8 +28,13 @@ export default async function PrivacyPage() {
             notifications.
           </li>
           <li>
-            Payment data: order and payment identifiers from Razorpay. We never see or store card
-            numbers.
+            Payment data: order and payment identifiers from our payment gateway. We never see or
+            store card numbers or UPI PINs.
+          </li>
+          <li>
+            Owner payout details: the UPI ID or bank account (number and IFSC) an owner gives us to
+            receive payouts. Bank account numbers are encrypted and shown only to our payout team;
+            UPI IDs are checked with Paysharp.
           </li>
           <li>
             Technical data: IP address and browser information in server logs, used for security.
@@ -59,7 +64,8 @@ export default async function PrivacyPage() {
           </li>
           <li>
             Our processors: Supabase (database, authentication, file storage), Cloudflare (hosting),
-            Razorpay (payments), Resend (email). Each processes data only on our instructions.
+            Paysharp, Cashfree Payments and Zoho Payments (payments), Resend (email). Each processes
+            data only on our instructions.
           </li>
           <li>We do not sell personal data.</li>
         </ul>

@@ -59,9 +59,9 @@ export default async function TermsPage() {
       <section>
         <h2>5. Payments</h2>
         <p>
-          Where payments are offered on the platform they are processed by Razorpay. Platform fees
-          and any booking token amount are shown before you pay. Refunds follow the policy shown at
-          the time of payment.
+          Where payments are offered on the platform they are processed by our payment gateways
+          (Paysharp, Cashfree Payments or Zoho Payments). Platform fees and any booking token amount
+          are shown before you pay. Refunds follow the policy shown at the time of payment.
         </p>
       </section>
       <section>

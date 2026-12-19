@@ -17,15 +17,25 @@ test.describe("booking request guards", () => {
   }
 });
 
-test.describe("payments webhook", () => {
-  test("rejects GET and unsigned POSTs", async ({ request }) => {
-    const get = await request.get("/api/payments/webhook");
-    expect(get.status()).toBe(405);
-    const post = await request.post("/api/payments/webhook", {
-      data: { event: "payment.captured" },
-      headers: { "x-razorpay-signature": "deadbeef" },
+test.describe("payments webhooks", () => {
+  for (const gateway of ["paysharp", "cashfree", "zoho"] as const) {
+    test(`${gateway}: rejects GET and unsigned POSTs`, async ({ request }) => {
+      const get = await request.get(`/api/payments/webhook/${gateway}`);
+      expect(get.status()).toBe(405);
+      const post = await request.post(`/api/payments/webhook/${gateway}`, {
+        data: { orderId: "sr_test", status: "SUCCESS" },
+        headers: {
+          "x-webhook-signature": "deadbeef",
+          "x-zoho-webhook-signature": "t=1,v=deadbeef",
+        },
+      });
+      // 503 when the gateway is not configured (local/CI), 400 for a bad signature when it is.
+      expect([400, 503]).toContain(post.status());
     });
-    // 503 when the webhook secret is not configured (local/CI), 400 for a bad signature when it is.
-    expect([400, 503]).toContain(post.status());
+  }
+
+  test("unknown gateways are not found", async ({ request }) => {
+    const post = await request.post("/api/payments/webhook/razorpay", { data: {} });
+    expect(post.status()).toBe(404);
   });
 });

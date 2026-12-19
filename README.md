@@ -4,17 +4,17 @@ Broker-free PGs, shared rooms, single rooms and flats for long-term stays in Ind
 
 ## Stack
 
-| Layer              | Tech                                        |
-| ------------------ | ------------------------------------------- |
-| Frontend + Backend | Next.js 16, React, TypeScript, Tailwind CSS |
-| API                | Next.js Route Handlers + Server Actions     |
-| Database           | Supabase PostgreSQL                         |
-| Auth               | Supabase Auth                               |
-| Storage            | Supabase Storage                            |
-| Payments           | Razorpay                                    |
-| Deployment         | Cloudflare Workers (OpenNext adapter)       |
-| DNS / Security     | Cloudflare                                  |
-| Repository / CI    | GitHub + GitHub Actions                     |
+| Layer              | Tech                                                |
+| ------------------ | --------------------------------------------------- |
+| Frontend + Backend | Next.js 16, React, TypeScript, Tailwind CSS         |
+| API                | Next.js Route Handlers + Server Actions             |
+| Database           | Supabase PostgreSQL                                 |
+| Auth               | Supabase Auth                                       |
+| Storage            | Supabase Storage                                    |
+| Payments           | Paysharp (UPI), Cashfree / Zoho Payments as backups |
+| Deployment         | Cloudflare Workers (OpenNext adapter)               |
+| DNS / Security     | Cloudflare                                          |
+| Repository / CI    | GitHub + GitHub Actions                             |
 
 ## Repository Layout
 
@@ -38,7 +38,7 @@ sasta-room/
 ├── components/
 ├── lib/
 │   ├── supabase/
-│   ├── razorpay/
+│   ├── payments/
 │   └── utils/
 ├── types/
 ├── public/
@@ -71,7 +71,7 @@ If you change the drawing, update `app/icon.svg` and `logo-mark.tsx` together, t
 Owner → Create Listing → Admin Approval → Publish
 Tenant → Search → Property → Booking Request
 Owner → Accept / Reject → Tenant Contact Shared
-Payment → Razorpay → Payment Verification → Supabase
+Payment → Paysharp / Cashfree / Zoho → status check with the gateway → Supabase
 ```
 
 ## Main Modules
@@ -92,7 +92,7 @@ Payments
 
 ## Security
 
-Supabase Row Level Security controls access by role and ownership. Secrets stay in environment variables. Payment status is verified server-side through Razorpay webhooks.
+Supabase Row Level Security controls access by role and ownership. Secrets stay in environment variables. Payment status is always confirmed server-side with the gateway's own API.
 
 ## Local Development
 
@@ -102,7 +102,7 @@ npm run dev        # next dev (Turbopack)
 npm run preview    # OpenNext build, then serve it in the local Workers runtime (workerd)
 ```
 
-Create `.env.local` with Supabase and Razorpay credentials (see `.env.example`). `npm run preview`
+Create `.env.local` with Supabase and payment gateway credentials (see `.env.example`). `npm run preview`
 also reads `.dev.vars` (gitignored) for runtime values; put `NEXTJS_ENV=development` there.
 
 ## Deployment
@@ -112,7 +112,7 @@ GitHub → Cloudflare Workers Builds → Worker `sasta-roomrent` (Next.js via @o
                                         ↓
                                     Supabase
                                         ↓
-                                    Razorpay
+                                    Paysharp / Cashfree / Zoho
 ```
 
 `npm run build` is the OpenNext build (`.open-next/`); `npm run build:next` is the plain

@@ -2,7 +2,10 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { publicEnv } from "@/lib/config/public-env";
+import { serverEnv } from "@/lib/config/server-env";
 import type { Database } from "@/types/database.types";
+
+import { trustedClientIp, withAuthIpForwarding } from "./auth-ip-forwarding";
 
 /**
  * Refreshes the Supabase session on every matched request and writes the
@@ -15,9 +18,19 @@ import type { Database } from "@/types/database.types";
  *
  * This file does NOT do authorization. Role checks live in the role layouts
  * (which call getClaims() and read the profile) and, authoritatively, in RLS.
+ *
+ * Session refreshes go to Supabase Auth's /token endpoint, which is rate limited per IP, so
+ * they carry the visitor's IP (./auth-ip-forwarding.ts). Without that every signed-in visitor
+ * would share the Worker's refresh budget and be signed out once it ran out.
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const fetchForClient = withAuthIpForwarding({
+    supabaseUrl: publicEnv.NEXT_PUBLIC_SUPABASE_URL,
+    publishableKey: publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    secretKey: serverEnv.SUPABASE_SECRET_KEY,
+    clientIp: trustedClientIp(request.headers),
+  });
 
   const supabase = createServerClient<Database>(
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
@@ -36,6 +49,7 @@ export async function updateSession(request: NextRequest) {
           Object.entries(headers).forEach(([key, value]) => response.headers.set(key, value));
         },
       },
+      ...(fetchForClient ? { global: { fetch: fetchForClient } } : {}),
     },
   );
 

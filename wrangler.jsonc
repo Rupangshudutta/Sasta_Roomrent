@@ -27,9 +27,10 @@
   // Run the worker near the database (Supabase, Tokyo) instead of near each visitor when that
   // is faster overall; every page does several queries.
   "placement": { "mode": "smart" },
-  // Daily Supabase keep-alive: `scheduled()` in worker.ts, 00:00 UTC.
+  // `scheduled()` in worker.ts: 00:00 UTC daily (Supabase keep-alive, rate-limit purge) and
+  // minute 30 of every hour (release unconfirmed sign-ups, #36; HOURLY_CRON in worker.ts).
   "triggers": {
-    "crons": ["0 0 * * *"],
+    "crons": ["0 0 * * *", "30 * * * *"],
   },
   // Dashboard-set plain vars survive `wrangler deploy` (secrets always do).
   "keep_vars": true,

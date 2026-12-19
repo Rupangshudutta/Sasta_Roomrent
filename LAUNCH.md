@@ -76,10 +76,12 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
       email is opened in the browser that signed up; phones often open mail in another app's
       browser. `/auth/confirm` accepts both formats, so this is safe to change at any time.
    4. **Switch**: Authentication → Sign In / Providers → Email → turn on "Confirm email". Leave
-      "Email OTP Expiration" at 3600 s, or keep it no longer than `pendingSignupHoldSeconds` in
-      `features/auth/pending-signup.rules.ts`: after that, a new sign-up with the same email or mobile
-      number removes the unconfirmed one, so a mistyped email does not lock a number away.
-      Accounts created while confirmation was off are already confirmed and keep working.
+      "Email OTP Expiration" at 3600 s (anything under 24 hours works). A sign-up whose last link
+      went out more than 24 hours ago and was never confirmed is removed by the Worker's hourly cron
+      (`release_expired_pending_signups()`, migration 0030, issue #36; log event
+      `auth.pending_released`), so a mistyped email holds a mobile number for about a day at most.
+      Sign-up itself never removes an account. Accounts created while confirmation was off are
+      already confirmed and are never touched.
 2. **Migrations**: add the `SUPABASE_DB_PASSWORD` secret above, then run the `db-migrate` workflow
    (Actions → Database migrate → Run workflow). It applies `supabase/migrations/*` and the seed.
    The workflow is manual only: merging a migration does not apply it. Run the workflow (or apply

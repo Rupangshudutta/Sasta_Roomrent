@@ -19,7 +19,6 @@ import {
 } from "@/lib/security/rate-limit";
 
 import { isSignUpDatabaseError, mapSignInError, mapSignUpError, phoneTakenError } from "./errors";
-import { releaseExpiredPendingSignups } from "./pending-signup";
 import { isPhoneOnAnotherAccount } from "./phone-check";
 import {
   forgotPasswordSchema,
@@ -50,9 +49,9 @@ export async function registerAction(
   if (!(await checkRateLimit(rateLimitRules.register)))
     return fail("rate_limited", rateLimitedMessage);
 
-  // An earlier sign-up with this email or number that was never confirmed, and whose link has
-  // expired, gives them up here, so a mistyped email cannot lock a number away for good.
-  await releaseExpiredPendingSignups(input.email, input.phone);
+  // A sign-up nobody confirmed keeps its email and number until the hourly cleanup
+  // (release_expired_pending_signups, 0030) removes it, 24 hours after its last link. Never
+  // removed from here: this runs on a visitor's input, and the number is not verified.
 
   // One account per mobile number (0029). Checked before Supabase Auth so no auth user is
   // created and no confirmation email goes out for a number that is already taken.

@@ -239,12 +239,12 @@ export function PayTokenButton({ bookingId, amount }: { bookingId: string; amoun
         />
       ) : (
         <Button onClick={pay} loading={pending} fullWidth>
-          Pay booking token {formatInr(amount)}
+          Pay booking token {formatInr(amount)} by UPI
         </Button>
       )}
       <p className="text-muted flex items-start gap-2 text-xs">
         <ShieldCheck className="text-success mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-        Paid through a licensed payment gateway. We never see your card, UPI PIN or bank login.
+        UPI only (Google Pay, PhonePe, Paytm, BHIM or any UPI app). We never see your UPI PIN.
       </p>
       {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
     </div>

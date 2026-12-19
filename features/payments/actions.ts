@@ -128,7 +128,9 @@ export async function createBookingTokenOrderAction(input: {
   const admin = createAdminClient();
   const { data: existing, error: readError } = await admin
     .from("payments")
-    .select("id, gateway, gateway_order_id, gateway_payment_id, status, checkout, amount")
+    .select(
+      "id, booking_id, purpose, gateway, gateway_order_id, gateway_payment_id, status, checkout, amount",
+    )
     .eq("booking_id", bookingId)
     .eq("purpose", "booking_token")
     .in("status", ["paid", "created"])
@@ -257,6 +259,16 @@ export async function createBookingTokenOrderAction(input: {
   });
 }
 
+async function bookingTokenPaid(bookingId: string): Promise<boolean> {
+  const { count } = await createAdminClient()
+    .from("payments")
+    .select("id", { count: "exact", head: true })
+    .eq("booking_id", bookingId)
+    .eq("purpose", "booking_token")
+    .eq("status", "paid");
+  return (count ?? 0) > 0;
+}
+
 /** The browser's "did it go through?" check. The answer comes from the gateway's API. */
 export async function checkPaymentStatusAction(input: {
   paymentId: string;
@@ -272,11 +284,15 @@ export async function checkPaymentStatusAction(input: {
   const { data: payment } = await createAdminClient()
     .from("payments")
     .select(
-      "id, gateway, gateway_order_id, gateway_payment_id, status, checkout, payer_id, booking_id",
+      "id, booking_id, purpose, gateway, gateway_order_id, gateway_payment_id, status, checkout, payer_id",
     )
     .eq("id", parsed.data.paymentId)
     .maybeSingle();
   if (!payment || payment.payer_id !== user.id) return fail("not_found", "Payment not found.");
+  if (payment.status === "failed" && (await bookingTokenPaid(payment.booking_id)))
+    // This order was closed because another one for the booking was paid (a second tab or
+    // device). For the tenant the token is paid, so say that rather than "failed".
+    return ok({ status: "paid" }, "Payment confirmed. Thank you!");
   if (payment.status !== "created") return ok({ status: payment.status });
 
   let outcome;

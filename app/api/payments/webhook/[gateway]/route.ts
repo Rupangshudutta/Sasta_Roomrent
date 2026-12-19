@@ -85,7 +85,9 @@ export async function POST(
     if (instruction.kind === "payment") {
       const { data: row } = await admin
         .from("payments")
-        .select("id, gateway, gateway_order_id, gateway_payment_id, status, checkout, booking_id")
+        .select(
+          "id, booking_id, purpose, gateway, gateway_order_id, gateway_payment_id, status, checkout",
+        )
         .eq("gateway", gatewayId)
         .eq("gateway_order_id", instruction.orderRef)
         .maybeSingle();

@@ -176,7 +176,11 @@ describe("cashfree adapter", () => {
         customer_id: "8135c3dc43fb48f3ab7f4fd1754e30f4",
         customer_phone: "9876543210",
       },
-      order_meta: { notify_url: input.notifyUrl, return_url: input.returnUrl },
+      order_meta: {
+        notify_url: input.notifyUrl,
+        return_url: input.returnUrl,
+        payment_methods: "upi",
+      },
     });
   });
 
@@ -225,6 +229,7 @@ describe("zoho adapter", () => {
       amount: 499,
       currency: "INR",
       reference_number: input.orderRef,
+      configurations: { allowed_payment_methods: ["upi"] },
     });
 
     // The cached token is reused for the status check.

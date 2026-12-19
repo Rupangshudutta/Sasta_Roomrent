@@ -50,7 +50,12 @@ export const cashfree: GatewayAdapter = {
           customer_name: input.customer.name.slice(0, 100),
           ...(input.customer.email ? { customer_email: input.customer.email } : {}),
         },
-        order_meta: { notify_url: input.notifyUrl, return_url: input.returnUrl },
+        // UPI only: the platform takes booking tokens by UPI and nothing else.
+        order_meta: {
+          notify_url: input.notifyUrl,
+          return_url: input.returnUrl,
+          payment_methods: "upi",
+        },
       }),
     });
     const paymentSessionId = str(body, "payment_session_id");

@@ -80,6 +80,11 @@ export const zohoPayments: GatewayAdapter = {
       description: input.description.slice(0, 500),
       reference_number: input.orderRef,
       expires_in: ZOHO_SESSION_SECONDS,
+      // UPI only (QR or app intent), like every gateway on this platform.
+      configurations: {
+        allowed_payment_methods: ["upi"],
+        payment_method_options: { upi: { allowed_payment_channels: ["qr", "intent"] } },
+      },
     });
     const session = (body.payments_session ?? body) as Record<string, unknown>;
     const paymentsSessionId = str(session, "payments_session_id");

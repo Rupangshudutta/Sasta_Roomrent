@@ -19,6 +19,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         const chain = {
           eq: (c: string, v: unknown) => (entry.filters.push([c, v]), chain),
           in: (c: string, v: unknown) => (entry.filters.push([c, v]), chain),
+          neq: (c: string, v: unknown) => (entry.filters.push([`not.${c}`, v]), chain),
           select: () => chain,
           then: (resolve: (v: unknown) => void) => resolve(updateResult),
         };
@@ -36,6 +37,8 @@ const { reconcilePayment } = await import("./reconcile");
 
 const row = {
   id: "p1",
+  booking_id: "b1",
+  purpose: "booking_token" as const,
   gateway: "paysharp" as const,
   gateway_order_id: "sr_1",
   gateway_payment_id: null,
@@ -56,6 +59,15 @@ describe("reconcilePayment", () => {
     await expect(reconcilePayment(row)).resolves.toBe("paid");
     expect(updates[0]?.values).toMatchObject({ status: "paid", gateway_payment_id: "PS1" });
     expect(updates[0]?.filters).toContainEqual(["status", ["created", "failed"]]);
+    // Other open orders for the same booking are closed once one is paid.
+    expect(updates[1]?.values).toMatchObject({ status: "failed" });
+    expect(updates[1]?.filters).toEqual(
+      expect.arrayContaining([
+        ["booking_id", "b1"],
+        ["status", "created"],
+        ["not.id", "p1"],
+      ]),
+    );
   });
 
   it("flags a second paid token for refund instead of failing silently", async () => {

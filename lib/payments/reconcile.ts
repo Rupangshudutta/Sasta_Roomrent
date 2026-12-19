@@ -10,7 +10,14 @@ import { checkoutHandleSchema, isGatewayId, type CheckoutHandle } from "./types"
 type PaymentRow = Database["public"]["Tables"]["payments"]["Row"];
 export type ReconcileRow = Pick<
   PaymentRow,
-  "id" | "gateway" | "gateway_order_id" | "gateway_payment_id" | "status" | "checkout"
+  | "id"
+  | "booking_id"
+  | "purpose"
+  | "gateway"
+  | "gateway_order_id"
+  | "gateway_payment_id"
+  | "status"
+  | "checkout"
 >;
 export type ReconcileOutcome = PaymentRow["status"] | "duplicate_payment_needs_refund";
 
@@ -62,7 +69,20 @@ export async function reconcilePayment(
       return "duplicate_payment_needs_refund";
     }
     if (error) throw Object.assign(new Error("payment update failed"), { code: error.code });
-    return data && data.length > 0 ? "paid" : row.status;
+    if (!data || data.length === 0) return row.status;
+    // Another open order for the same booking (an older tab, or the phone link next to a QR
+    // code) can no longer be needed: close it so the tenant's other tab stops waiting on it and
+    // admin totals do not count it as pending. If it is still paid later, it is recorded and
+    // flagged for refund like any second payment.
+    const { error: closeError } = await admin
+      .from("payments")
+      .update({ status: "failed", failure_reason: "Another payment for this booking went through" })
+      .eq("booking_id", row.booking_id)
+      .eq("purpose", row.purpose)
+      .eq("status", "created")
+      .neq("id", row.id);
+    if (closeError) logger.warn("payments.close_siblings failed", { code: closeError.code });
+    return "paid";
   }
 
   if (status.state === "failed") {

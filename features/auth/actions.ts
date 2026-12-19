@@ -24,6 +24,7 @@ import {
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resendConfirmationSchema,
   resetPasswordSchema,
   safeNextPath,
 } from "./schema";
@@ -47,6 +48,10 @@ export async function registerAction(
   const input = parsed.data;
   if (!(await checkRateLimit(rateLimitRules.register)))
     return fail("rate_limited", rateLimitedMessage);
+
+  // A sign-up nobody confirmed keeps its email and number until the hourly cleanup
+  // (release_expired_pending_signups, 0030) removes it, 24 hours after its last link. Never
+  // removed from here: this runs on a visitor's input, and the number is not verified.
 
   // One account per mobile number (0029). Checked before Supabase Auth so no auth user is
   // created and no confirmation email goes out for a number that is already taken.
@@ -98,6 +103,48 @@ export async function registerAction(
     redirect(homePathForRole(input.role));
   }
   return ok({ needsEmailConfirmation: true, email: input.email });
+}
+
+export type ResendConfirmationResult = ActionResult<{ email: string }>;
+
+/**
+ * Sends the sign-up confirmation email again. Supabase Auth answers the same way whether or not
+ * the address has an account waiting, and so does this action, so it cannot be used to find out
+ * who has signed up. Only rate limits are reported.
+ */
+export async function resendConfirmationAction(
+  _prev: ResendConfirmationResult | undefined,
+  formData: FormData,
+): Promise<ResendConfirmationResult> {
+  const parsed = resendConfirmationSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { email } = parsed.data;
+  if (
+    !(await checkRateLimit(rateLimitRules.resendConfirmationIp)) ||
+    !(await checkRateLimit(rateLimitRules.resendConfirmation, email))
+  )
+    return fail("rate_limited", rateLimitedMessage);
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { emailRedirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/confirm` },
+  });
+  if (error && (error.status === 429 || error.code === "over_email_send_rate_limit")) {
+    return fail("rate_limited", "Please wait a minute before asking for another email.");
+  }
+  if (error) {
+    logger.error("auth.resendConfirmation failed", {
+      code: error.code ?? null,
+      status: error.status ?? null,
+    });
+    // The mail provider or Auth itself is down: say so rather than claim an email went out.
+    if (error.status === undefined || error.status === 0 || error.status >= 500) {
+      return fail("upstream", "We could not send the email right now. Please try again later.");
+    }
+  }
+  return ok({ email });
 }
 
 export type LoginResult = ActionResult<undefined>;

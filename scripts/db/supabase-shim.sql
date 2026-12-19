@@ -29,6 +29,14 @@ create table if not exists auth.users (
   updated_at timestamptz not null default now()
 );
 
+-- More auth.users columns that a real Supabase project has (used by 0030).
+alter table auth.users
+  add column if not exists phone_confirmed_at timestamptz,
+  add column if not exists last_sign_in_at timestamptz,
+  add column if not exists invited_at timestamptz,
+  add column if not exists confirmation_sent_at timestamptz,
+  add column if not exists banned_until timestamptz;
+
 -- Same semantics as Supabase: read the JWT claims that PostgREST stores on the session.
 create or replace function auth.jwt() returns jsonb
 language sql stable as $$

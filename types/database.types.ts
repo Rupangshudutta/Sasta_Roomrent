@@ -592,6 +592,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"release_expired_pending_signups":
+{ Args: { "p_limit"?: number }; Returns: number
+                           },
 "request_city":
 { Args: { "p_name": string,"p_state": string }; Returns: number
                            },

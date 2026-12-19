@@ -28,7 +28,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   // Set by /auth/confirm when an email link cannot be used.
   const linkError =
     params.error === "expired_link"
-      ? "That link has expired or was already used. If you confirmed your email, sign in below; otherwise register again with the same email to get a new link."
+      ? "That link has expired or was already used. If you confirmed your email, sign in below. If not, ask for a new link at the bottom of this page."
       : params.error === "invalid_link"
         ? "That link is incomplete. Open it again from the email, or sign in below."
         : undefined;

@@ -2,8 +2,9 @@
  * Cloudflare Worker entry point (`main` in wrangler.jsonc).
  *
  * Wraps the OpenNext-generated worker so the same deployment can also answer Cron Triggers:
- * `fetch` is OpenNext's handler unchanged, `scheduled` runs the daily Supabase keep-alive
- * (formerly a Netlify scheduled function).
+ * `fetch` is OpenNext's handler unchanged. `scheduled` runs two crons (wrangler.jsonc):
+ * the daily one (00:00 UTC) does the Supabase keep-alive and the rate-limit purge, the hourly one
+ * (minute 30) releases sign-ups nobody confirmed within 24 hours (issue #36).
  *
  * `.open-next/worker.js` only exists after `opennextjs-cloudflare build`, so this file is
  * imported with `@ts-expect-error` (no types; absent before a build) and bundled by Wrangler.
@@ -12,6 +13,7 @@
 import { default as handler } from "./.open-next/worker.js";
 import { keepDatabaseAwake } from "./lib/maintenance/keep-database-awake";
 import { purgeRateLimits } from "./lib/maintenance/purge-rate-limits";
+import { releasePendingSignups } from "./lib/maintenance/release-pending-signups";
 
 interface Env {
   NEXT_PUBLIC_SUPABASE_URL?: string;
@@ -19,10 +21,26 @@ interface Env {
   SUPABASE_SECRET_KEY?: string;
 }
 
+/** Must match `triggers.crons` in wrangler.jsonc. */
+const HOURLY_CRON = "30 * * * *";
+
 const worker = {
   fetch: handler.fetch,
 
-  async scheduled(_controller: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) {
+  async scheduled(
+    controller: { cron?: string },
+    env: Env,
+    ctx: { waitUntil(p: Promise<unknown>): void },
+  ) {
+    if (controller.cron === HOURLY_CRON) {
+      ctx.waitUntil(
+        releasePendingSignups({
+          supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,
+          secretKey: env.SUPABASE_SECRET_KEY,
+        }),
+      );
+      return;
+    }
     ctx.waitUntil(
       keepDatabaseAwake({
         supabaseUrl: env.NEXT_PUBLIC_SUPABASE_URL,

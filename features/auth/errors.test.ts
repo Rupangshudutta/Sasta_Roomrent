@@ -41,7 +41,7 @@ describe("mapSignInError", () => {
     const mapped = mapSignInError(
       new AuthApiError("Email not confirmed", 400, "email_not_confirmed"),
     );
-    expect(mapped.code).toBe("forbidden");
+    expect(mapped.code).toBe("email_not_confirmed");
     expect(mapped.message).toMatch(/confirm your email/i);
   });
 

@@ -15,6 +15,10 @@ export const rateLimitRules = {
   forgotPassword: { scope: "forgot", limit: 3, windowSeconds: 60 * 60 },
   /** Per IP: reset mails to many inboxes. */
   forgotPasswordIp: { scope: "forgot-ip", limit: 30, windowSeconds: 60 * 60 },
+  /** Per email: confirmation mails to one inbox (Supabase Auth also waits about a minute between two). */
+  resendConfirmation: { scope: "resend-confirm", limit: 3, windowSeconds: 60 * 60 },
+  /** Per IP: confirmation mails to many inboxes. */
+  resendConfirmationIp: { scope: "resend-confirm-ip", limit: 30, windowSeconds: 60 * 60 },
   contact: { scope: "contact", limit: 5, windowSeconds: 60 * 60 },
   bookingRequest: { scope: "booking", limit: 10, windowSeconds: 60 * 60 },
   paymentOrder: { scope: "pay-order", limit: 10, windowSeconds: 10 * 60 },

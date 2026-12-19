@@ -2,7 +2,7 @@
 # Fails when the client bundle (.next/static) contains strings that indicate a
 # misconfiguration or a leaked secret:
 #   - a localhost API/site URL baked into production assets
-#   - a Supabase secret key value (sb_secret_<key>), Razorpay live secret, or Resend key
+#   - a Supabase secret key value (sb_secret_<key>), or Resend key
 # Library code mentions prefixes like "sb_secret_" in warnings, so patterns match values,
 # not bare prefixes.
 set -euo pipefail

@@ -1,7 +1,7 @@
 # Sasta Room — engineering conventions
 
 Broker-free long-term room rental marketplace (India). Next.js 16 App Router + TypeScript +
-Tailwind v4 + Supabase (Postgres/Auth/Storage, RLS) + Razorpay (feature-flagged) + Cloudflare Workers
+Tailwind v4 + Supabase (Postgres/Auth/Storage, RLS) + Paysharp / Cashfree / Zoho Payments (feature-flagged, admin picks one) + Cloudflare Workers
 (via `@opennextjs/cloudflare`).
 The full plan lives in the approved rebuild plan; the hand-written prototype we port from is in
 `docs/prototype/` (reference only, never served).

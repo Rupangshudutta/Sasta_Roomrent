@@ -9,8 +9,9 @@ describe("buildCapabilityReport", () => {
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "k",
     });
     expect(report.database).toEqual({ ok: true, missing: [] });
-    expect(report.payments.ok).toBe(false);
-    expect(report.payments.missing).toHaveLength(4);
+    expect(report.paysharp.ok).toBe(false);
+    expect(report.paysharp.missing).toHaveLength(3);
+    expect(report.zoho.missing).toHaveLength(6);
   });
 
   it("never includes env values, only names", () => {

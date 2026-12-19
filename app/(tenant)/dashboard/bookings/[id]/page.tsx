@@ -7,7 +7,7 @@ import { BookingDetail } from "@/features/bookings/components/booking-detail";
 import { getPlatformSettings } from "@/features/catalog/queries";
 import { PaymentPanel } from "@/features/payments/components/payment-panel";
 import { getPaymentsForBooking } from "@/features/payments/queries";
-import { paymentsAvailable } from "@/lib/razorpay/client";
+import { paymentsAvailable } from "@/lib/payments/registry";
 import { getBookingById, getBookingContacts, getPartyNames } from "@/features/bookings/queries";
 
 export const metadata: Metadata = { title: "Booking request" };

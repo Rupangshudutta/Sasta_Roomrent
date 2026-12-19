@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   CreditCard,
   Heart,
+  Landmark,
   Inbox,
   LayoutDashboard,
   PlusCircle,
@@ -38,6 +39,7 @@ export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly
       { href: "/owner/properties", label: "My listings", Icon: Building2 },
       { href: "/owner/properties/new", label: "Add listing", Icon: PlusCircle },
       { href: "/owner/bookings", label: "Booking requests", Icon: CalendarCheck },
+      { href: "/owner/payouts", label: "Payouts", Icon: Landmark },
       { href: "/owner/profile", label: "Profile", Icon: UserRound },
     ],
   },
@@ -49,6 +51,7 @@ export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly
       { href: "/admin/users", label: "Users", Icon: Users },
       { href: "/admin/messages", label: "Contact inbox", Icon: Inbox },
       { href: "/admin/payments", label: "Payments", Icon: CreditCard },
+      { href: "/admin/payouts", label: "Owner payouts", Icon: Landmark },
     ],
   },
 };

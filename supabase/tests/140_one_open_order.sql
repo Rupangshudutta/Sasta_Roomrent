@@ -16,16 +16,16 @@ select tests.login(:'o_id');
 update public.bookings set status = 'accepted' where id = :'b_id';
 select tests.logout();
 
-insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, razorpay_order_id)
-values (:'b_id', :'t_id', :'o_id', 'booking_token', 499, 'order_open1') returning id \gset pay1_
+insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, gateway, gateway_order_id)
+values (:'b_id', :'t_id', :'o_id', 'booking_token', 499, 'paysharp', 'order_open1') returning id \gset pay1_
 
 -- a second open order for the same booking is refused
-select tests.expect_error(format($q$insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, razorpay_order_id) values (%L, %L, %L, 'booking_token', 499, 'order_open2')$q$, :'b_id', :'t_id', :'o_id'), '23505', 'second open order');
+select tests.expect_error(format($q$insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, gateway, gateway_order_id) values (%L, %L, %L, 'booking_token', 499, 'paysharp', 'order_open2')$q$, :'b_id', :'t_id', :'o_id'), '23505', 'second open order');
 
 -- once the first order has failed, a new order can be opened
 update public.payments set status = 'failed' where id = :'pay1_id';
-insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, razorpay_order_id)
-values (:'b_id', :'t_id', :'o_id', 'booking_token', 499, 'order_open3');
+insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, gateway, gateway_order_id)
+values (:'b_id', :'t_id', :'o_id', 'booking_token', 499, 'paysharp', 'order_open3');
 select tests.assert((select count(*) from public.payments where booking_id = :'b_id' and status = 'created') = 1, 'one open order after retry');
 
 rollback;

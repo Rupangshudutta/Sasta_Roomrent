@@ -30,7 +30,7 @@ const trust = [
   { Icon: ShieldCheck, title: "Verified Properties", body: "Every listing reviewed by our team" },
   { Icon: IndianRupee, title: "Zero Brokerage", body: "Save thousands in broker fees" },
   { Icon: Headset, title: "Real Support", body: "Real humans, real help" },
-  { Icon: Lock, title: "Secure Payments", body: "Razorpay, bank-grade security" },
+  { Icon: Lock, title: "Secure Payments", body: "Licensed gateways, UPI first" },
 ] as const;
 
 const journey = [

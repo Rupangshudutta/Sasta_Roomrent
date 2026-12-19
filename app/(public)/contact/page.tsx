@@ -33,7 +33,7 @@ const faqs = [
   },
   {
     q: "Is my payment information secure?",
-    a: "100% secure! Payments on Sasta Room are processed by Razorpay, India's most trusted payment gateway with bank-grade encryption. We never store your card details.",
+    a: "Yes. Payments on Sasta Room go through RBI-licensed payment gateways (Paysharp for UPI, with Cashfree Payments and Zoho Payments as backups). We never see or store your card number, UPI PIN or bank login.",
   },
 ] as const;
 

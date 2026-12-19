@@ -169,6 +169,25 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"owner_payout_accounts": {
+                  Row: {
+                    "account_holder_name": string,"bank_account_ciphertext": string | null,"bank_account_last4": string | null,"bank_ifsc": string | null,"created_at": string,"method": Database["public"]['Enums']["payout_method"],"owner_id": string,"updated_at": string,"upi_vpa": string | null,"verification_note": string | null,"verification_status": Database["public"]['Enums']["payout_verification_status"],"verified_at": string | null,"verified_name": string | null
+                  }
+                  Insert: {
+                    "account_holder_name": string,"bank_account_ciphertext"?: string | null,"bank_account_last4"?: string | null,"bank_ifsc"?: string | null,"created_at"?: string,"method": Database["public"]['Enums']["payout_method"],"owner_id": string,"updated_at"?: string,"upi_vpa"?: string | null,"verification_note"?: string | null,"verification_status"?: Database["public"]['Enums']["payout_verification_status"],"verified_at"?: string | null,"verified_name"?: string | null
+                  }
+                  Update: {
+                    "account_holder_name"?: string,"bank_account_ciphertext"?: string | null,"bank_account_last4"?: string | null,"bank_ifsc"?: string | null,"created_at"?: string,"method"?: Database["public"]['Enums']["payout_method"],"owner_id"?: string,"updated_at"?: string,"upi_vpa"?: string | null,"verification_note"?: string | null,"verification_status"?: Database["public"]['Enums']["payout_verification_status"],"verified_at"?: string | null,"verified_name"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "owner_payout_accounts_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"owner_profiles": {
                   Row: {
                     "about": string | null,"business_name": string | null,"business_type": Database["public"]['Enums']["business_type"] | null,"created_at": string,"experience": string | null,"primary_location": string | null,"tax_id": string | null,"updated_at": string,"user_id": string,"verification_status": Database["public"]['Enums']["verification_status"]
@@ -190,26 +209,26 @@ isOneToOne: true
                   ]
                 },"payment_events": {
                   Row: {
-                    "created_at": string,"event_id": string,"event_type": string,"id": number,"outcome": string | null,"payload": NonNullable<Json>,"razorpay_order_id": string | null,"razorpay_payment_id": string | null
+                    "created_at": string,"event_id": string,"event_type": string,"gateway": Database["public"]['Enums']["payment_gateway"],"gateway_order_id": string | null,"gateway_payment_id": string | null,"id": number,"outcome": string | null,"payload": NonNullable<Json>
                   }
                   Insert: {
-                    "created_at"?: string,"event_id": string,"event_type": string,"id"?: never,"outcome"?: string | null,"payload": NonNullable<Json>,"razorpay_order_id"?: string | null,"razorpay_payment_id"?: string | null
+                    "created_at"?: string,"event_id": string,"event_type": string,"gateway": Database["public"]['Enums']["payment_gateway"],"gateway_order_id"?: string | null,"gateway_payment_id"?: string | null,"id"?: never,"outcome"?: string | null,"payload": NonNullable<Json>
                   }
                   Update: {
-                    "created_at"?: string,"event_id"?: string,"event_type"?: string,"id"?: never,"outcome"?: string | null,"payload"?: NonNullable<Json>,"razorpay_order_id"?: string | null,"razorpay_payment_id"?: string | null
+                    "created_at"?: string,"event_id"?: string,"event_type"?: string,"gateway"?: Database["public"]['Enums']["payment_gateway"],"gateway_order_id"?: string | null,"gateway_payment_id"?: string | null,"id"?: never,"outcome"?: string | null,"payload"?: NonNullable<Json>
                   }
                   Relationships: [
                     
                   ]
                 },"payments": {
                   Row: {
-                    "amount": number,"booking_id": string,"created_at": string,"currency": string,"failure_reason": string | null,"id": string,"paid_at": string | null,"payee_id": string,"payer_id": string,"purpose": Database["public"]['Enums']["payment_purpose"],"raw": Json | null,"razorpay_order_id": string,"razorpay_payment_id": string | null,"razorpay_signature": string | null,"refunded_at": string | null,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
+                    "amount": number,"booking_id": string,"checkout": Json | null,"created_at": string,"currency": string,"failure_reason": string | null,"gateway": Database["public"]['Enums']["payment_gateway"],"gateway_order_id": string,"gateway_payment_id": string | null,"gateway_signature": string | null,"id": string,"paid_at": string | null,"payee_id": string,"payer_id": string,"purpose": Database["public"]['Enums']["payment_purpose"],"raw": Json | null,"refunded_at": string | null,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
                   }
                   Insert: {
-                    "amount": number,"booking_id": string,"created_at"?: string,"currency"?: string,"failure_reason"?: string | null,"id"?: string,"paid_at"?: string | null,"payee_id": string,"payer_id": string,"purpose": Database["public"]['Enums']["payment_purpose"],"raw"?: Json | null,"razorpay_order_id": string,"razorpay_payment_id"?: string | null,"razorpay_signature"?: string | null,"refunded_at"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount": number,"booking_id": string,"checkout"?: Json | null,"created_at"?: string,"currency"?: string,"failure_reason"?: string | null,"gateway": Database["public"]['Enums']["payment_gateway"],"gateway_order_id": string,"gateway_payment_id"?: string | null,"gateway_signature"?: string | null,"id"?: string,"paid_at"?: string | null,"payee_id": string,"payer_id": string,"purpose": Database["public"]['Enums']["payment_purpose"],"raw"?: Json | null,"refunded_at"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Update: {
-                    "amount"?: number,"booking_id"?: string,"created_at"?: string,"currency"?: string,"failure_reason"?: string | null,"id"?: string,"paid_at"?: string | null,"payee_id"?: string,"payer_id"?: string,"purpose"?: Database["public"]['Enums']["payment_purpose"],"raw"?: Json | null,"razorpay_order_id"?: string,"razorpay_payment_id"?: string | null,"razorpay_signature"?: string | null,"refunded_at"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount"?: number,"booking_id"?: string,"checkout"?: Json | null,"created_at"?: string,"currency"?: string,"failure_reason"?: string | null,"gateway"?: Database["public"]['Enums']["payment_gateway"],"gateway_order_id"?: string,"gateway_payment_id"?: string | null,"gateway_signature"?: string | null,"id"?: string,"paid_at"?: string | null,"payee_id"?: string,"payer_id"?: string,"purpose"?: Database["public"]['Enums']["payment_purpose"],"raw"?: Json | null,"refunded_at"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -234,13 +253,13 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "auto_approve_listings": boolean,"booking_token_amount": number,"commission_rate": number,"id": number,"max_photos_per_listing": number,"office_address": string,"platform_name": string,"support_email": string,"support_phone": string,"updated_at": string,"whatsapp_number": string,"working_hours": string
+                    "auto_approve_listings": boolean,"booking_token_amount": number,"commission_rate": number,"id": number,"max_photos_per_listing": number,"office_address": string,"payment_gateway": Database["public"]['Enums']["payment_gateway"],"platform_name": string,"support_email": string,"support_phone": string,"updated_at": string,"whatsapp_number": string,"working_hours": string
                   }
                   Insert: {
-                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"platform_name"?: string,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"whatsapp_number"?: string,"working_hours"?: string
+                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"whatsapp_number"?: string,"working_hours"?: string
                   }
                   Update: {
-                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"platform_name"?: string,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"whatsapp_number"?: string,"working_hours"?: string
+                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"whatsapp_number"?: string,"working_hours"?: string
                   }
                   Relationships: [
                     
@@ -623,7 +642,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "booking_status": "pending"|"accepted"|"rejected"|"cancelled"|"active"|"completed","business_type": "individual"|"company"|"agency"|"broker","contact_interest": "pg"|"shared"|"single"|"flat"|"owner"|"other","furnishing": "furnished"|"semi_furnished"|"unfurnished","gender_preference": "any"|"male"|"female","listing_status": "draft"|"pending"|"approved"|"rejected"|"inactive","notification_type": "listing_approved"|"listing_rejected"|"booking_requested"|"booking_accepted"|"booking_rejected"|"booking_cancelled"|"booking_activated"|"booking_completed"|"review_received"|"system","payment_purpose": "booking_token"|"security_deposit"|"rent","payment_status": "created"|"paid"|"failed"|"refunded","property_type": "pg"|"shared_room"|"single_room"|"flat"|"hostel","user_role": "tenant"|"owner"|"admin","verification_status": "pending"|"verified"|"rejected"
+            "booking_status": "pending"|"accepted"|"rejected"|"cancelled"|"active"|"completed","business_type": "individual"|"company"|"agency"|"broker","contact_interest": "pg"|"shared"|"single"|"flat"|"owner"|"other","furnishing": "furnished"|"semi_furnished"|"unfurnished","gender_preference": "any"|"male"|"female","listing_status": "draft"|"pending"|"approved"|"rejected"|"inactive","notification_type": "listing_approved"|"listing_rejected"|"booking_requested"|"booking_accepted"|"booking_rejected"|"booking_cancelled"|"booking_activated"|"booking_completed"|"review_received"|"system","payment_gateway": "razorpay"|"paysharp"|"cashfree"|"zoho","payment_purpose": "booking_token"|"security_deposit"|"rent","payment_status": "created"|"paid"|"failed"|"refunded","payout_method": "bank_account"|"upi","payout_verification_status": "unverified"|"verified"|"failed","property_type": "pg"|"shared_room"|"single_room"|"flat"|"hostel","user_role": "tenant"|"owner"|"admin","verification_status": "pending"|"verified"|"rejected"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -739,7 +758,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "booking_status": ["pending", "accepted", "rejected", "cancelled", "active", "completed"],"business_type": ["individual", "company", "agency", "broker"],"contact_interest": ["pg", "shared", "single", "flat", "owner", "other"],"furnishing": ["furnished", "semi_furnished", "unfurnished"],"gender_preference": ["any", "male", "female"],"listing_status": ["draft", "pending", "approved", "rejected", "inactive"],"notification_type": ["listing_approved", "listing_rejected", "booking_requested", "booking_accepted", "booking_rejected", "booking_cancelled", "booking_activated", "booking_completed", "review_received", "system"],"payment_purpose": ["booking_token", "security_deposit", "rent"],"payment_status": ["created", "paid", "failed", "refunded"],"property_type": ["pg", "shared_room", "single_room", "flat", "hostel"],"user_role": ["tenant", "owner", "admin"],"verification_status": ["pending", "verified", "rejected"]
+            "booking_status": ["pending", "accepted", "rejected", "cancelled", "active", "completed"],"business_type": ["individual", "company", "agency", "broker"],"contact_interest": ["pg", "shared", "single", "flat", "owner", "other"],"furnishing": ["furnished", "semi_furnished", "unfurnished"],"gender_preference": ["any", "male", "female"],"listing_status": ["draft", "pending", "approved", "rejected", "inactive"],"notification_type": ["listing_approved", "listing_rejected", "booking_requested", "booking_accepted", "booking_rejected", "booking_cancelled", "booking_activated", "booking_completed", "review_received", "system"],"payment_gateway": ["razorpay", "paysharp", "cashfree", "zoho"],"payment_purpose": ["booking_token", "security_deposit", "rent"],"payment_status": ["created", "paid", "failed", "refunded"],"payout_method": ["bank_account", "upi"],"payout_verification_status": ["unverified", "verified", "failed"],"property_type": ["pg", "shared_room", "single_room", "flat", "hostel"],"user_role": ["tenant", "owner", "admin"],"verification_status": ["pending", "verified", "rejected"]
           }
         }
 } as const

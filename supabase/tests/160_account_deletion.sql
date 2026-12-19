@@ -34,9 +34,9 @@ update public.bookings set status = 'accepted' where id = :'bt1_id';
 update public.bookings set status = 'active' where id = :'bt1_id';
 update public.bookings set status = 'completed' where id = :'bt1_id';
 select tests.logout();
-insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, razorpay_order_id, status, razorpay_payment_id, paid_at)
-values (:'bt1_id', :'t1_id', :'o_id', 'booking_token', 499, 'order_del1', 'created', null, null) returning id \gset pay_
-update public.payments set status = 'paid', razorpay_payment_id = 'pay_del1', paid_at = now() where id = :'pay_id';
+insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, gateway, gateway_order_id, status, gateway_payment_id, paid_at)
+values (:'bt1_id', :'t1_id', :'o_id', 'booking_token', 499, 'paysharp', 'order_del1', 'created', null, null) returning id \gset pay_
+update public.payments set status = 'paid', gateway_payment_id = 'pay_del1', paid_at = now() where id = :'pay_id';
 select tests.login(:'t1_id');
 insert into public.reviews (property_id, booking_id, tenant_id, rating, comment) values (:'p1_id', :'bt1_id', :'t1_id', 5, 'Lovely place');
 select tests.logout();

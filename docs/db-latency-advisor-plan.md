@@ -107,6 +107,15 @@ everything enforcing uniqueness. Drop only the two that are genuinely useless (P
 - `profiles_email_idx`: a btree cannot serve the admin search's `email ilike '%q%'`. Replace with a
   `gin_trgm_ops` index only if admin user search becomes slow.
 
+**Re-check on 2026-12-19 (issue #40, migration 0032):** the advisor reported 17 unused indexes, 9
+signed-in-callable SECURITY DEFINER RPCs (W8 above, still by design) and leaked password protection
+off (Pro plan only). Dropped `property_photos_phash_idx`: no query filters on `phash` alone; the
+per-listing duplicate check uses `property_photos_property_phash_idx` and the cross-listing check is a
+hamming-distance pass a btree cannot serve (checked with 50,000 synthetic rows). The other 16 stay
+(foreign keys, search, date-ordered lists, demo cleanup). `supabase/tests/200_advisor_rpc_guards.sql`
+checks that every W8 RPC refuses a signed-in tenant and owner, and that the kept indexes still exist.
+Re-check unused indexes about a month after launch, once stats reflect real traffic.
+
 ---
 
 ## 3. Defects found beyond the Advisor

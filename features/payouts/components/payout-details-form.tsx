@@ -54,7 +54,17 @@ export function PayoutSummary({ account }: { account: PayoutAccount }) {
   );
 }
 
-export function PayoutDetailsForm({ hasExisting }: { hasExisting: boolean }) {
+/**
+ * `bankAccountsAvailable` is false until the server has its encryption key (PAYOUT_DATA_KEY):
+ * the bank option is then shown as unavailable up front instead of failing on submit.
+ */
+export function PayoutDetailsForm({
+  hasExisting,
+  bankAccountsAvailable,
+}: {
+  hasExisting: boolean;
+  bankAccountsAvailable: boolean;
+}) {
   const [method, setMethod] = useState<Method>("upi");
   const { state, pending, errors, formError, formProps } = useFormAction(savePayoutDetailsAction, {
     schema: payoutDetailsSchema,
@@ -80,7 +90,9 @@ export function PayoutDetailsForm({ hasExisting }: { hasExisting: boolean }) {
               {
                 value: "bank_account",
                 label: "Bank account",
-                hint: "Account number and IFSC.",
+                hint: bankAccountsAvailable
+                  ? "Account number and IFSC."
+                  : "Not available yet. Please use a UPI ID for now.",
                 Icon: Landmark,
               },
             ] as const
@@ -90,6 +102,9 @@ export function PayoutDetailsForm({ hasExisting }: { hasExisting: boolean }) {
               className={cn(
                 "border-border flex cursor-pointer items-start gap-3 rounded-lg border p-3",
                 method === value && "border-primary ring-primary/30 ring-2",
+                value === "bank_account" &&
+                  !bankAccountsAvailable &&
+                  "cursor-not-allowed opacity-60",
               )}
             >
               <input
@@ -98,6 +113,7 @@ export function PayoutDetailsForm({ hasExisting }: { hasExisting: boolean }) {
                 value={value}
                 checked={method === value}
                 onChange={() => setMethod(value)}
+                disabled={value === "bank_account" && !bankAccountsAvailable}
                 className="mt-1"
               />
               <span>

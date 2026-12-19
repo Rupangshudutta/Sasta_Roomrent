@@ -7,6 +7,7 @@ import {
 } from "@/features/payouts/components/payout-details-form";
 import { getMyPayoutAccount } from "@/features/payouts/queries";
 import { getCurrentUser } from "@/lib/auth/session";
+import { serverEnv } from "@/lib/config/server-env";
 
 export const metadata: Metadata = { title: "Payout details" };
 
@@ -37,7 +38,10 @@ export default async function OwnerPayoutsPage() {
           description="One UPI ID or one bank account. Saving new details replaces the old ones."
         />
         <CardBody>
-          <PayoutDetailsForm hasExisting={Boolean(account)} />
+          <PayoutDetailsForm
+            hasExisting={Boolean(account)}
+            bankAccountsAvailable={Boolean(serverEnv.PAYOUT_DATA_KEY)}
+          />
         </CardBody>
       </Card>
     </section>

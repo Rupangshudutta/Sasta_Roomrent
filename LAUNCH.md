@@ -186,8 +186,9 @@ health, search, sitemap and security headers. A failing health check returns 503
 | Listing stuck in `pending`                                                                   | `/admin/listings`                                       | Admin approves/rejects; owner is notified and emailed                                                                                     |
 | User locked out                                                                              | `/admin/users`                                          | Reactivate via the row action (audited)                                                                                                   |
 
-Housekeeping: call `select public.purge_rate_limits();` weekly (Supabase cron or a scheduled workflow) to drop
-stale counters.
+Housekeeping: the daily Cron Trigger in `worker.ts` calls `purge_rate_limits()` to drop rate-limit windows
+untouched for a day (needs `SUPABASE_SECRET_KEY`). Check Worker logs for `rate_limit.purged`; a
+`rate_limit.purge skipped` or `rate_limit.purge failed` line means the secret is missing or Supabase refused it.
 
 ## 6. Security posture (summary)
 

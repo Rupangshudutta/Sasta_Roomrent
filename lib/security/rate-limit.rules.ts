@@ -32,4 +32,6 @@ export const rateLimitRules = {
   deleteAccount: { scope: "delete-account", limit: 5, windowSeconds: 60 * 60 },
   /** Changing the mobile number on a profile; a duplicate is refused, so cap lookups by number. */
   phoneChange: { scope: "phone-change", limit: 5, windowSeconds: 24 * 60 * 60 },
+  /** Per partner: owner leads a day. A partner visits owners in person, so 30 is generous. */
+  referralLead: { scope: "referral-lead", limit: 30, windowSeconds: 24 * 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

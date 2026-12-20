@@ -9,7 +9,7 @@ import { getAdminPayoutAccounts } from "@/features/payouts/queries";
 import { isGatewayConfigured } from "@/lib/payments/registry";
 import { formatDateTime } from "@/lib/utils/format";
 
-export const metadata: Metadata = { title: "Owner payouts" };
+export const metadata: Metadata = { title: "Payout details" };
 
 const tone = { verified: "success", unverified: "warning", failed: "danger" } as const;
 
@@ -21,10 +21,10 @@ export default async function AdminPayoutsPage({ searchParams }: PageProps<"/adm
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Owner payouts</h1>
+        <h1 className="text-2xl font-bold">Payout details</h1>
         <p className="text-muted text-sm">
-          Where to send each owner&apos;s booking tokens. Payouts are made by hand for now; showing
-          a full account number is recorded in the audit log.
+          Where to send owners&apos; booking tokens and anyone&apos;s referral rewards. Payouts are
+          made by hand for now; showing a full account number is recorded in the audit log.
         </p>
       </div>
       {!isGatewayConfigured("paysharp") ? (
@@ -36,7 +36,7 @@ export default async function AdminPayoutsPage({ searchParams }: PageProps<"/adm
         <table className="w-full min-w-[760px] text-sm">
           <thead className="bg-surface text-muted text-left text-xs tracking-wide uppercase">
             <tr>
-              <th className="px-4 py-3">Owner</th>
+              <th className="px-4 py-3">Account</th>
               <th className="px-4 py-3">Holder</th>
               <th className="px-4 py-3">Pay to</th>
               <th className="px-4 py-3">Check</th>
@@ -47,7 +47,7 @@ export default async function AdminPayoutsPage({ searchParams }: PageProps<"/adm
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={5} className="text-muted px-4 py-10 text-center">
-                  No owner has added payout details yet.
+                  Nobody has added payout details yet.
                 </td>
               </tr>
             ) : (

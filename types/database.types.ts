@@ -454,13 +454,13 @@ isOneToOne: false
                   ]
                 },"referral_rewards": {
                   Row: {
-                    "amount": number,"created_at": string,"id": string,"lead_id": string | null,"payout_id": string | null,"property_id": string | null,"referred_owner_id": string,"referrer_id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"source": Database["public"]['Enums']["referral_source"],"status": Database["public"]['Enums']["referral_reward_status"],"updated_at": string
+                    "amount": number,"created_at": string,"id": string,"lead_id": string | null,"owner_label": string,"payout_id": string | null,"property_id": string | null,"referred_owner_id": string,"referrer_id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"source": Database["public"]['Enums']["referral_source"],"status": Database["public"]['Enums']["referral_reward_status"],"updated_at": string
                   }
                   Insert: {
-                    "amount": number,"created_at"?: string,"id"?: string,"lead_id"?: string | null,"payout_id"?: string | null,"property_id"?: string | null,"referred_owner_id": string,"referrer_id": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source": Database["public"]['Enums']["referral_source"],"status"?: Database["public"]['Enums']["referral_reward_status"],"updated_at"?: string
+                    "amount": number,"created_at"?: string,"id"?: string,"lead_id"?: string | null,"owner_label": string,"payout_id"?: string | null,"property_id"?: string | null,"referred_owner_id": string,"referrer_id": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source": Database["public"]['Enums']["referral_source"],"status"?: Database["public"]['Enums']["referral_reward_status"],"updated_at"?: string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"id"?: string,"lead_id"?: string | null,"payout_id"?: string | null,"property_id"?: string | null,"referred_owner_id"?: string,"referrer_id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source"?: Database["public"]['Enums']["referral_source"],"status"?: Database["public"]['Enums']["referral_reward_status"],"updated_at"?: string
+                    "amount"?: number,"created_at"?: string,"id"?: string,"lead_id"?: string | null,"owner_label"?: string,"payout_id"?: string | null,"property_id"?: string | null,"referred_owner_id"?: string,"referrer_id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source"?: Database["public"]['Enums']["referral_source"],"status"?: Database["public"]['Enums']["referral_reward_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {

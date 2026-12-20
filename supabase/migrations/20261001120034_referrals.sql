@@ -242,6 +242,9 @@ create table public.referral_rewards (
   referrer_id uuid not null references public.profiles (id) on delete restrict,
   -- One reward per owner, ever: the unique key is the "each owner counts once" rule.
   referred_owner_id uuid not null unique references public.profiles (id) on delete restrict,
+  -- "Asha O.": the referrer cannot read the owner's profile (RLS), so the name they see is
+  -- copied here, shortened to first name and initial.
+  owner_label text not null check (char_length(owner_label) between 1 and 120),
   property_id uuid references public.properties (id) on delete set null,
   source public.referral_source not null,
   lead_id uuid references public.referral_leads (id) on delete set null,
@@ -332,8 +335,12 @@ begin
     return;
   end if;
 
-  insert into public.referral_rewards (referrer_id, referred_owner_id, property_id, source, lead_id, amount)
-  values (referrer, p_owner_id, p_property_id, src, lead, reward)
+  insert into public.referral_rewards (referrer_id, referred_owner_id, owner_label, property_id, source, lead_id, amount)
+  values (
+    referrer, p_owner_id,
+    left(trim(owner_row.first_name || ' ' || coalesce(nullif(left(owner_row.last_name, 1), '') || '.', '')), 120),
+    p_property_id, src, lead, reward
+  )
   on conflict (referred_owner_id) do nothing;
   if not found then
     return;
@@ -343,8 +350,8 @@ begin
     update public.referral_leads set status = 'joined', matched_owner_id = p_owner_id where id = lead;
   end if;
   perform public.notify_user(referrer, 'system', 'You earned a referral reward',
-    format('%s %s listed their first room. Rs %s is waiting for our team''s review.',
-      owner_row.first_name, owner_row.last_name, reward),
+    format('%s, whom you referred, has a listing live now. Rs %s is waiting for our team''s review.',
+      owner_row.first_name, reward),
     case ref_row.role when 'partner' then '/partner' when 'owner' then '/owner/referrals' else '/dashboard/referrals' end);
 end;
 $$;

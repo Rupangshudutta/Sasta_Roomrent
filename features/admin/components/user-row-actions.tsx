@@ -9,10 +9,13 @@ import type { ActionResult } from "@/lib/actions/result";
 
 import { setUserActiveAction, setUserRoleAction } from "../actions";
 
+/** Roles an admin can hand out here. Admin is granted only in the database, never from the UI. */
+const assignableRoles = ["tenant", "owner", "partner"] as const;
+
 type Props = {
   userId: string;
   isActive: boolean;
-  role: "tenant" | "owner" | "admin";
+  role: "tenant" | "owner" | "partner" | "admin";
   isSelf: boolean;
 };
 
@@ -46,18 +49,22 @@ export function UserRowActions({ userId, isActive, role, isSelf }: Props) {
   return (
     <div className="flex flex-col items-end gap-2">
       <div className="flex flex-wrap justify-end gap-2">
-        <ActionButton
-          key={roleButtonKey}
-          size="sm"
-          variant="ghost"
-          action={() => setUserRoleAction(userId, role === "owner" ? "tenant" : "owner")}
-          confirmMessage={`Change this user's role to ${role === "owner" ? "tenant" : "owner"}?`}
-          onDone={(result) => {
-            if (result.ok) setStatusNotice(null);
-          }}
-        >
-          Make {role === "owner" ? "tenant" : "owner"}
-        </ActionButton>
+        {assignableRoles
+          .filter((next) => next !== role)
+          .map((next) => (
+            <ActionButton
+              key={`${next}-${roleButtonKey}`}
+              size="sm"
+              variant="ghost"
+              action={() => setUserRoleAction(userId, next)}
+              confirmMessage={`Change this user's role to ${next}?`}
+              onDone={(result) => {
+                if (result.ok) setStatusNotice(null);
+              }}
+            >
+              Make {next}
+            </ActionButton>
+          ))}
         <Button
           size="sm"
           variant={isActive ? "outline" : "primary"}

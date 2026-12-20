@@ -15,11 +15,22 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { payoutDetailsSchema } from "./schema";
 
 /**
- * Owner payout details. Writes use the service role because the account number must be
+ * Payout details: where Sasta Room sends an owner's booking tokens and anyone's referral
+ * rewards (issue #42). Writes use the service role because the account number must be
  * encrypted with a server-only key before it reaches Postgres; the role check here is
- * repeated by a trigger in Postgres (only an active owner account can hold a row), and the
+ * repeated by a trigger in Postgres (only a live non-admin account can hold a row), and the
  * ciphertext column is never granted to API roles.
  */
+const canHoldPayoutDetails = (role: string) =>
+  role === "owner" || role === "partner" || role === "tenant";
+
+function revalidatePayoutPages() {
+  revalidatePath("/owner/payouts");
+  revalidatePath("/partner/payouts");
+  revalidatePath("/dashboard/referrals");
+  revalidatePath("/admin/payouts");
+  revalidatePath("/admin/referrals");
+}
 type SaveResult = ActionResult<{ method: "bank_account" | "upi"; verified: boolean }>;
 
 const BANK_NOTE = "Our team checks bank details before the first payout.";
@@ -30,7 +41,8 @@ export async function savePayoutDetailsAction(
 ): Promise<SaveResult> {
   const user = await getCurrentUser();
   if (!user) return fail("unauthenticated", "Please sign in again.");
-  if (user.role !== "owner") return fail("forbidden", "Only room owners can add payout details.");
+  if (!canHoldPayoutDetails(user.role))
+    return fail("forbidden", "This account cannot add payout details.");
   if (!(await checkRateLimit(rateLimitRules.payoutDetails, user.id)))
     return fail("rate_limited", rateLimitedMessage);
 
@@ -111,7 +123,7 @@ export async function savePayoutDetailsAction(
     return fail(
       error.code === "42501" ? "forbidden" : "upstream",
       error.code === "42501"
-        ? "Only room owners can add payout details."
+        ? "This account cannot add payout details."
         : "Could not save your payout details. Please try again.",
     );
   }
@@ -127,8 +139,7 @@ export async function savePayoutDetailsAction(
     },
   });
 
-  revalidatePath("/owner/payouts");
-  revalidatePath("/admin/payouts");
+  revalidatePayoutPages();
   const verified = row.verification_status === "verified";
   return ok(
     { method: row.method, verified },
@@ -143,7 +154,8 @@ export async function savePayoutDetailsAction(
 export async function removePayoutDetailsAction(): Promise<ActionResult<undefined>> {
   const user = await getCurrentUser();
   if (!user) return fail("unauthenticated", "Please sign in again.");
-  if (user.role !== "owner") return fail("forbidden", "Only room owners have payout details.");
+  if (!canHoldPayoutDetails(user.role))
+    return fail("forbidden", "This account has no payout details.");
   const admin = createAdminClient();
   const { error } = await admin.from("owner_payout_accounts").delete().eq("owner_id", user.id);
   if (error) return fail("upstream", "Could not remove your payout details. Please try again.");
@@ -153,8 +165,7 @@ export async function removePayoutDetailsAction(): Promise<ActionResult<undefine
     entity: "owner_payout_account",
     entity_id: user.id,
   });
-  revalidatePath("/owner/payouts");
-  revalidatePath("/admin/payouts");
+  revalidatePayoutPages();
   return ok(undefined, "Payout details removed.");
 }
 

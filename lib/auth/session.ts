@@ -76,12 +76,14 @@ export const getAuthUserId = cache(async (): Promise<string | null> => {
 });
 
 /** Where a role lands after login. */
-export function homePathForRole(role: UserRole): "/dashboard" | "/owner" | "/admin" {
+export function homePathForRole(role: UserRole): "/dashboard" | "/owner" | "/partner" | "/admin" {
   switch (role) {
     case "admin":
       return "/admin";
     case "owner":
       return "/owner";
+    case "partner":
+      return "/partner";
     default:
       return "/dashboard";
   }

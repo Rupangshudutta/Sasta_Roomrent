@@ -85,6 +85,8 @@ const fallbackSettings: PlatformSettings = {
   auto_approve_listings: false,
   max_photos_per_listing: 10,
   payment_gateway: "paysharp",
+  referral_reward_amount: 50,
+  referral_min_payout: 500,
   updated_at: new Date(0).toISOString(),
 };
 

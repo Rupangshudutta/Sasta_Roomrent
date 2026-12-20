@@ -19,6 +19,8 @@ import {
 } from "@/lib/security/rate-limit";
 
 import { isSignUpDatabaseError, mapSignInError, mapSignUpError, phoneTakenError } from "./errors";
+import { referralCodeExists } from "@/features/referrals/code-check";
+
 import { isPhoneOnAnotherAccount } from "./phone-check";
 import {
   forgotPasswordSchema,
@@ -59,6 +61,16 @@ export async function registerAction(
     return fail(phoneTakenError.code, phoneTakenError.message, phoneTakenError.fieldErrors);
   }
 
+  // A referral code can only be given at sign-up (0034), so a mistyped one is caught here,
+  // while the person can still fix it. If the check itself is down, sign-up goes ahead and the
+  // database ignores a code it does not know.
+  const referralCode = input.referralCode || undefined;
+  if (referralCode && (await referralCodeExists(referralCode)) === false) {
+    return fail("validation", "Please fix the highlighted fields.", {
+      referralCode: ["This referral code was not found. Check it, or leave the field empty."],
+    });
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: input.email,
@@ -74,6 +86,8 @@ export async function registerAction(
         business_name: input.role === "owner" ? input.businessName : undefined,
         business_type: input.role === "owner" ? input.businessType : undefined,
         experience: input.role === "owner" ? input.experience : undefined,
+        work_area: input.role === "partner" ? input.workArea || undefined : undefined,
+        referral_code: referralCode,
       },
     },
   });

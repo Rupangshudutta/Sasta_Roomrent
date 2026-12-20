@@ -93,6 +93,7 @@ select tests.assert(not exists (select 1 from public.referral_rewards where refe
 update public.properties set status = 'approved', approved_at = now() where id = :'prop_a_id';
 select tests.assert((select referrer_id = :'t_id' and amount = 50 and status = 'pending' and source = 'code' and property_id = :'prop_a_id'
   from public.referral_rewards where referred_owner_id = :'oa_id'), 'first approval creates a 50 reward for the code owner');
+select tests.assert((select owner_label from public.referral_rewards where referred_owner_id = :'oa_id') = 'Asha O.', 'owner shown as first name and initial');
 select tests.assert(exists (select 1 from public.notifications where user_id = :'t_id' and title = 'You earned a referral reward'), 'referrer told');
 insert into public.properties (owner_id, title, property_type, rent_amount, security_deposit, address_line1, locality, city_id, state, pincode, contact_phone, status, approved_at)
 values (:'oa_id', 'Madhapur second room near metro', 'single_room', 9500, 9500, '4 Lane', 'Madhapur', :'city_id', 'Telangana', '500081', '9000000211', 'approved', now());

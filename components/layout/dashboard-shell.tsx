@@ -11,7 +11,7 @@ import { dashboardNav } from "@/lib/config/dashboard-nav";
 import { DashboardNavLink } from "./dashboard-nav-link";
 
 /**
- * Shared frame for the tenant, owner and admin areas: brand bar with the
+ * Shared frame for the tenant, owner, partner and admin areas: brand bar with the
  * notification bell, role navigation, and sign-out. Navigation comes from
  * lib/config/dashboard-nav so the three areas cannot drift apart.
  */
@@ -25,6 +25,7 @@ type DashboardShellProps = {
 const roleLabel: Record<CurrentUser["role"], string> = {
   tenant: "Tenant",
   owner: "Property owner",
+  partner: "Listing partner",
   admin: "Administrator",
 };
 

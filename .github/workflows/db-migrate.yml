@@ -36,8 +36,8 @@ jobs:
     environment: production-db
     env:
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'zwnfcvpqxdnvdqrdihed' }}
-      DB_POOLER_HOST: ${{ vars.SUPABASE_DB_POOLER_HOST || 'aws-0-ap-northeast-1.pooler.supabase.com' }}
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'tvpumxjbruwoimjsnlas' }}
+      DB_POOLER_HOST: ${{ vars.SUPABASE_DB_POOLER_HOST || 'aws-0-ap-south-1.pooler.supabase.com' }}
       SITE_URL: ${{ vars.SITE_URL || 'https://sasta-roomrent.rupangshudutta.workers.dev' }}
     steps:
       - name: Check the live app has the service-role key

@@ -50,8 +50,8 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
 | `RESEND_API_KEY`, `EMAIL_FROM`                                                 | —        | ✅                | —                                  | Transactional email (best-effort; app works without)                                                                                                                                                                                                                |
 | `NOTIFY_EMAIL`                                                                 | —        | ✅                | —                                  | Where contact-form enquiries go (falls back to `platform_settings.support_email`)                                                                                                                                                                                   |
 | `SUPABASE_DB_PASSWORD`                                                         | —        | —                 | ✅ secret                          | `supabase db push --db-url` in `db-migrate.yml` (via the session pooler)                                                                                                                                                                                            |
-| `SUPABASE_DB_POOLER_HOST`                                                      | —        | —                 | optional variable                  | Session pooler host; defaults to `aws-0-ap-northeast-1.pooler.supabase.com`                                                                                                                                                                                         |
-| `SUPABASE_PROJECT_REF`                                                         | —        | —                 | ✅ variable `zwnfcvpqxdnvdqrdihed` | Target project                                                                                                                                                                                                                                                      |
+| `SUPABASE_DB_POOLER_HOST`                                                      | —        | —                 | optional variable                  | Session pooler host; defaults to `aws-0-ap-south-1.pooler.supabase.com`                                                                                                                                                                                             |
+| `SUPABASE_PROJECT_REF`                                                         | —        | —                 | ✅ variable `tvpumxjbruwoimjsnlas` | Target project                                                                                                                                                                                                                                                      |
 | `SITE_URL`                                                                     | —        | —                 | ✅ variable `WORKER_URL`           | Smoke-test target for scheduled runs (set 2026-11-19)                                                                                                                                                                                                               |
 
 `/api/health` lists which capability is missing which variable by **name**, never value.
@@ -120,11 +120,12 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
      with each gateway's sandbox before switching to live keys after KYC.
 5. **Email**: verify your sending domain in Resend, set `EMAIL_FROM="Sasta Room <no-reply@yourdomain>"`.
    Until then emails are skipped and logged as `email.skipped`.
-6. **Region / latency**: the Supabase project runs in Tokyo (`ap-northeast-1`). `wrangler.jsonc` turns on
+6. **Region / latency**: the Supabase project runs in Mumbai (`ap-south-1`, `tvpumxjbruwoimjsnlas`; moved
+   from Tokyo `zwnfcvpqxdnvdqrdihed` in Dec 2026, issue #48). `wrangler.jsonc` turns on
    Smart Placement, so Cloudflare runs the worker near the database when that is faster than running it
    near the visitor. Check Workers → sasta-roomrent → Metrics → Placement after a day of traffic.
    Measured 2026-11-20: Placement stays `local-SIN` and each query costs 0.3–0.45 s of network time, so
-   the planned fix is moving the project to Mumbai: [docs/supabase-region-move.md](docs/supabase-region-move.md).
+   so the project moved to Mumbai: [docs/supabase-region-move.md](docs/supabase-region-move.md).
 7. **Cloudflare Worker** (`sasta-roomrent`, Workers Builds connected to this repo):
    - Settings → Builds → **Production** (branch `Rupangshu-Dev`, later `main`, section 3): build command
      **`npm run build`** (required), deploy command `npx wrangler deploy`, root `/` (set 2026-11-19).

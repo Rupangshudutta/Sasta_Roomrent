@@ -17,7 +17,8 @@ test.describe("owner listing flow (live)", () => {
     await page.getByLabel("Email address").fill(email!);
     await page.locator("#password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/owner/);
+    // Every role lands on the home page after signing in (issue #52).
+    await expect(page).toHaveURL(/\/$/);
 
     await page.goto("/owner/properties/new");
     const title = `E2E room ${Date.now()}`;

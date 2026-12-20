@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { safeNextPath } from "@/features/auth/schema";
-import { getCurrentUser, homePathForRole } from "@/lib/auth/session";
+import { getCurrentUser, SIGNED_IN_LANDING } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -35,7 +35,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   const user = await getCurrentUser();
   // `next` is validated same-origin by safeNextPath; typedRoutes cannot check runtime strings.
-  if (user) redirect(next ? (next as Route) : homePathForRole(user.role));
+  if (user) redirect(next ? (next as Route) : SIGNED_IN_LANDING);
 
   return (
     <AuthShell heading="Welcome Back!" bullets={bullets}>

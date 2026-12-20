@@ -75,7 +75,14 @@ export const getAuthUserId = cache(async (): Promise<string | null> => {
   return claims?.sub ?? null;
 });
 
-/** Where a role lands after login. */
+/**
+ * Where everyone lands after signing in, confirming their email or resetting their password
+ * (issue #52): the home page, whatever their role, so they can start searching straight away.
+ * A same-origin `?next=` path still wins. The dashboard stays one click away in the header.
+ */
+export const SIGNED_IN_LANDING = "/" as const;
+
+/** Each role's own dashboard: the header link and where the role guard sends a wrong role. */
 export function homePathForRole(role: UserRole): "/dashboard" | "/owner" | "/partner" | "/admin" {
   switch (role) {
     case "admin":

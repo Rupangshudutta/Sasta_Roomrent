@@ -27,5 +27,8 @@ describe("rate limit rules", () => {
     expect(rateLimitRules.login.limit).toBeLessThan(rateLimitRules.loginIp.limit);
     expect(rateLimitRules.forgotPassword.limit).toBeLessThan(rateLimitRules.forgotPasswordIp.limit);
     expect(rateLimitRules.register.limit).toBeLessThan(rateLimitRules.loginIp.limit);
+    // Password re-checks are per signed-in account, so they stay below the per-email login cap.
+    expect(rateLimitRules.changePassword.limit).toBeLessThanOrEqual(rateLimitRules.login.limit);
+    expect(rateLimitRules.deleteAccount.limit).toBeLessThanOrEqual(rateLimitRules.login.limit);
   });
 });

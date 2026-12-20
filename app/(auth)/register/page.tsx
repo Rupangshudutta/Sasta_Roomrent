@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { RegisterForm } from "@/features/auth/components/register-form";
 import { normalizeReferralCode, REFERRAL_CODE_PATTERN } from "@/features/auth/schema";
-import { getCurrentUser, homePathForRole } from "@/lib/auth/session";
+import { getCurrentUser, SIGNED_IN_LANDING } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Create account" };
 
@@ -19,7 +19,7 @@ const bullets = [
 export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
   const params = await searchParams;
   const user = await getCurrentUser();
-  if (user) redirect(homePathForRole(user.role));
+  if (user) redirect(SIGNED_IN_LANDING);
 
   const initialRole =
     params.role === "owner" ? "owner" : params.role === "partner" ? "partner" : "tenant";

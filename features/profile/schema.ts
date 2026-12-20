@@ -33,10 +33,18 @@ export const ownerProfileSchema = profileSchema.extend({
 });
 
 export const changePasswordSchema = z
-  .object({ password: passwordSchema, confirmPassword: z.string() })
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password"),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
   .refine((v) => v.password === v.confirmPassword, {
     path: ["confirmPassword"],
     message: "Passwords do not match",
+  })
+  .refine((v) => v.password !== v.currentPassword, {
+    path: ["password"],
+    message: "Choose a new password, not your current one",
   });
 
 /** The word the user types to confirm. Upper case so it cannot be typed by accident. */

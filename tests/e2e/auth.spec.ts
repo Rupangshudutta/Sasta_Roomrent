@@ -165,6 +165,8 @@ test.describe("route guards", () => {
     "/notifications",
     "/dashboard/profile",
     "/owner/profile",
+    "/partner/profile",
+    "/change-password",
   ] as const) {
     test(`${area} redirects anonymous visitors to login with next=`, async ({ page }) => {
       await page.goto(area);

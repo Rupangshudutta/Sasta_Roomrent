@@ -168,6 +168,13 @@ export function ChangePasswordForm() {
     <form {...formProps} className="space-y-5">
       {state?.ok ? <Alert tone="success">{state.message}</Alert> : null}
       {formError ? <Alert tone="error">{formError}</Alert> : null}
+      <PasswordField
+        id="currentPassword"
+        label="Current password"
+        required
+        autoComplete="current-password"
+        errors={errors?.currentPassword}
+      />
       <div className="grid gap-5 sm:grid-cols-2">
         <PasswordField
           id="password"
@@ -185,7 +192,7 @@ export function ChangePasswordForm() {
           errors={errors?.confirmPassword}
         />
       </div>
-      <Button type="submit" variant="outline" loading={pending}>
+      <Button type="submit" loading={pending}>
         Change password
       </Button>
     </form>

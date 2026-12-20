@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { safeNextPath } from "@/features/auth/schema";
-import { getCurrentUser, homePathForRole } from "@/lib/auth/session";
+import { SIGNED_IN_LANDING } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 /**
  * PKCE callback (OAuth providers and magic links configured with the code
- * flow). Exchanges the one-time `code` for a session, then sends the user home.
+ * flow). Exchanges the one-time `code` for a session, then sends the user to the home page (issue #52).
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
@@ -23,6 +23,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?error=expired_link", origin));
   }
 
-  const user = await getCurrentUser();
-  return NextResponse.redirect(new URL(next || (user ? homePathForRole(user.role) : "/"), origin));
+  return NextResponse.redirect(new URL(next || SIGNED_IN_LANDING, origin));
 }

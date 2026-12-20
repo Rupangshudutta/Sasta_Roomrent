@@ -2,7 +2,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { safeNextPath } from "@/features/auth/schema";
-import { homePathForRole, getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, SIGNED_IN_LANDING } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -66,5 +66,5 @@ export async function GET(request: NextRequest) {
   if (next) return redirectTo(next);
 
   const user = await getCurrentUser();
-  return redirectTo(user ? homePathForRole(user.role) : "/login?registered=1");
+  return redirectTo(user ? SIGNED_IN_LANDING : "/login?registered=1");
 }

@@ -62,7 +62,9 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/owner") ||
     pathname.startsWith("/admin") ||
-    pathname.startsWith("/notifications");
+    pathname.startsWith("/partner") ||
+    pathname.startsWith("/notifications") ||
+    pathname.startsWith("/change-password");
 
   if (needsAuth && !isAuthenticated) {
     const url = request.nextUrl.clone();

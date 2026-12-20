@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/field";
@@ -29,43 +31,85 @@ const consequences = {
   ],
 } as const;
 
-export function DeleteAccountForm({ role }: { role: keyof typeof consequences }) {
+export type DeletableRole = keyof typeof consequences;
+
+/**
+ * A small "Delete account" text link that opens a confirmation dialog (issue #52). Nothing is
+ * deleted until the person types DELETE and their current password, which the server checks.
+ * A native <dialog> opened with showModal() gives focus trapping, Escape to close and an inert
+ * page behind it without extra code.
+ */
+export function DeleteAccountDialog({ role }: { role: DeletableRole }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const { pending, errors, formError, formProps } = useFormAction(deleteAccountAction, {
     schema: deleteAccountSchema,
   });
+
   return (
-    <form {...formProps} className="space-y-5">
-      <ul className="text-muted list-disc space-y-1 pl-5 text-sm">
-        {consequences[role].map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-        <li>This cannot be undone. You can sign up again later with the same email.</li>
-      </ul>
-      <p className="text-muted text-sm">
-        If you have an accepted or active booking, finish or cancel it first.
-      </p>
-      {formError ? <Alert tone="error">{formError}</Alert> : null}
-      <div className="grid gap-5 sm:grid-cols-2">
-        <InputField
-          id="confirmation"
-          label={`Type ${DELETE_ACCOUNT_CONFIRMATION} to confirm`}
-          required
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          errors={errors?.confirmation}
-        />
-        <PasswordField
-          id="currentPassword"
-          label="Your password"
-          required
-          autoComplete="current-password"
-          errors={errors?.currentPassword}
-        />
-      </div>
-      <Button type="submit" variant="danger" loading={pending}>
-        Delete my account
-      </Button>
-    </form>
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => dialogRef.current?.showModal()}
+        className="text-muted hover:text-danger text-sm underline-offset-4 hover:underline"
+      >
+        Delete account
+      </button>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="delete-account-title"
+        className="rounded-card m-auto w-[calc(100%-2rem)] max-w-lg bg-white p-6 shadow-xl backdrop:bg-black/40"
+      >
+        <form {...formProps} className="space-y-5">
+          <div>
+            <h2 id="delete-account-title" className="text-lg font-semibold">
+              Delete your account?
+            </h2>
+            <p className="text-muted mt-1 text-sm">
+              This permanently removes your account and personal details from Sasta Room.
+            </p>
+          </div>
+          <ul className="text-muted list-disc space-y-1 pl-5 text-sm">
+            {consequences[role].map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+            <li>This cannot be undone. You can sign up again later with the same email.</li>
+          </ul>
+          <p className="text-muted text-sm">
+            If you have an accepted or active booking, finish or cancel it first.
+          </p>
+          {formError ? <Alert tone="error">{formError}</Alert> : null}
+          <InputField
+            id="confirmation"
+            label={`Type ${DELETE_ACCOUNT_CONFIRMATION} to confirm`}
+            required
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            errors={errors?.confirmation}
+          />
+          <PasswordField
+            id="currentPassword"
+            label="Your current password"
+            required
+            autoComplete="current-password"
+            errors={errors?.currentPassword}
+          />
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={() => dialogRef.current?.close()}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="danger" loading={pending}>
+              Delete my account
+            </Button>
+          </div>
+        </form>
+      </dialog>
+    </>
   );
 }

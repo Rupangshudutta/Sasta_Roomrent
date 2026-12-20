@@ -28,6 +28,8 @@ export const rateLimitRules = {
   payoutDetails: { scope: "payout-details", limit: 10, windowSeconds: 60 * 60 },
   /** Saving a listing with a typed "Other" city; each new name adds a hidden city row. */
   otherCity: { scope: "other-city", limit: 5, windowSeconds: 24 * 60 * 60 },
+  /** Per account: current-password checks on the change-password page. */
+  changePassword: { scope: "change-password", limit: 5, windowSeconds: 60 * 60 },
   /** Per account: password re-checks before deleting the account. */
   deleteAccount: { scope: "delete-account", limit: 5, windowSeconds: 60 * 60 },
   /** Changing the mobile number on a profile; a duplicate is refused, so cap lookups by number. */

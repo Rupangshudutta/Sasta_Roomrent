@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { DeleteAccountForm } from "@/features/profile/components/delete-account-form";
-import { ChangePasswordForm, OwnerProfileForm } from "@/features/profile/components/profile-forms";
+import { AccountLinks } from "@/features/profile/components/account-links";
+import { OwnerProfileForm } from "@/features/profile/components/profile-forms";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/utils/format";
@@ -63,21 +63,7 @@ export default async function OwnerProfilePage() {
           />
         </CardBody>
       </Card>
-      <Card>
-        <CardHeader title="Password" />
-        <CardBody>
-          <ChangePasswordForm />
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader
-          title="Delete account"
-          description="Permanently remove your account and personal details from Sasta Room."
-        />
-        <CardBody>
-          <DeleteAccountForm role="owner" />
-        </CardBody>
-      </Card>
+      <AccountLinks role="owner" />
     </section>
   );
 }

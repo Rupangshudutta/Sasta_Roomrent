@@ -7,7 +7,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { fail, formDataToObject, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
-import { getCurrentUser, homePathForRole } from "@/lib/auth/session";
+import { getCurrentUser, SIGNED_IN_LANDING } from "@/lib/auth/session";
 import { publicEnv } from "@/lib/config/public-env";
 import { logger } from "@/lib/logging/logger";
 import { createClient } from "@/lib/supabase/server";
@@ -114,7 +114,7 @@ export async function registerAction(
   }
 
   if (data.session) {
-    redirect(homePathForRole(input.role));
+    redirect(SIGNED_IN_LANDING);
   }
   return ok({ needsEmailConfirmation: true, email: input.email });
 }
@@ -201,7 +201,7 @@ export async function loginAction(
     return fail("forbidden", "This account has been suspended. Please contact support.");
   }
 
-  redirect(safeNextPath(parsed.data.next, homePathForRole(user.role)) as Route);
+  redirect(safeNextPath(parsed.data.next, SIGNED_IN_LANDING) as Route);
 }
 
 /**
@@ -279,5 +279,5 @@ export async function resetPasswordAction(
   }
 
   const user = await getCurrentUser();
-  redirect(user ? homePathForRole(user.role) : "/login");
+  redirect(user ? SIGNED_IN_LANDING : "/login");
 }

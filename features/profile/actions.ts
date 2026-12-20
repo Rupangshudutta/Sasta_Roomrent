@@ -8,11 +8,11 @@ import { redirect } from "next/navigation";
 import { fail, formDataToObject, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
 import { endLocalSession } from "@/lib/auth/end-local-session";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth/session";
+import { verifyCurrentPassword } from "@/lib/auth/verify-password";
 import { logger } from "@/lib/logging/logger";
 import { checkRateLimit, rateLimitedMessage, rateLimitRules } from "@/lib/security/rate-limit";
 import { createAdminClient, isAdminClientConfigured } from "@/lib/supabase/admin";
 import { mapDatabaseError } from "@/lib/supabase/errors";
-import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { PROPERTY_PHOTOS_BUCKET } from "@/lib/supabase/storage";
 
@@ -132,8 +132,26 @@ export async function changePasswordAction(
 ): Promise<ProfileResult> {
   const user = await getCurrentUser();
   if (!user) return fail("unauthenticated", "Please sign in again.");
+  if (!user.email) return fail("unknown", "We could not read your email. Please sign in again.");
   const parsed = changePasswordSchema.safeParse(formDataToObject(formData));
   if (!parsed.success) return fromZodError(parsed.error);
+  if (!(await checkRateLimit(rateLimitRules.changePassword, user.id)))
+    return fail("rate_limited", rateLimitedMessage);
+
+  // Checked on the server, so a borrowed unlocked phone cannot change the password (issue #52).
+  const check = await verifyCurrentPassword(
+    { id: user.id, email: user.email },
+    parsed.data.currentPassword,
+    "password.change",
+  );
+  if (check === "wrong") {
+    return fail("validation", "Your current password is not correct.", {
+      currentPassword: ["Incorrect password"],
+    });
+  }
+  if (check === "unavailable") {
+    return fail("upstream", "We could not check your password right now. Please try again.");
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
@@ -159,8 +177,8 @@ const STORAGE_REMOVE_BATCH = 100;
 /**
  * Deletes the signed-in tenant's or owner's account (issue #28).
  *
- * 1. Re-checks the password with a throwaway, cookie-less client, so a borrowed unlocked phone
- *    or a stolen session cookie is not enough to delete someone's account.
+ * 1. Re-checks the password (lib/auth/verify-password.ts), so a borrowed unlocked phone or a
+ *    stolen session cookie is not enough to delete someone's account.
  * 2. delete_account_data() (migration 0028) does every database change in one transaction and
  *    refuses while an accepted or active booking exists. Booking and payment rows are kept;
  *    the profile becomes an anonymised tombstone.
@@ -191,25 +209,19 @@ export async function deleteAccountAction(
     return fail("upstream", "Account deletion is unavailable right now. Please try again later.");
   }
 
-  const verifier = createPublicClient();
-  const { data: signIn, error: signInError } = await verifier.auth.signInWithPassword({
-    email: user.email,
-    password: parsed.data.currentPassword,
-  });
-  if (signInError || signIn.user?.id !== user.id) {
-    if (!signInError || signInError.code === "invalid_credentials") {
-      return fail("validation", "That password is not correct.", {
-        currentPassword: ["Incorrect password"],
-      });
-    }
-    logger.error("account.delete reauth_failed", {
-      code: signInError.code ?? null,
-      status: signInError.status ?? null,
+  const check = await verifyCurrentPassword(
+    { id: user.id, email: user.email },
+    parsed.data.currentPassword,
+    "account.delete",
+  );
+  if (check === "wrong") {
+    return fail("validation", "That password is not correct.", {
+      currentPassword: ["Incorrect password"],
     });
+  }
+  if (check === "unavailable") {
     return fail("upstream", "We could not check your password right now. Please try again.");
   }
-  // The check created a session of its own; end it so it does not linger if we stop below.
-  await verifier.auth.signOut({ scope: "local" });
 
   const admin = createAdminClient();
   const { data: photoPaths, error: dataError } = await admin.rpc("delete_account_data", {

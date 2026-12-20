@@ -57,6 +57,10 @@ jobs:
         run: bash scripts/db/test.sh
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      - name: Newest migration applies over existing data (as on production)
+        run: bash scripts/db/upgrade-test.sh
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       - name: Generated types are up to date
         run: |
           npm run db:types

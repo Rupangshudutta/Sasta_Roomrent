@@ -98,10 +98,8 @@ end;
 $$;
 revoke all on function private.profiles_referral_code() from public;
 
-create trigger profiles_referral_code before insert or update on public.profiles
-  for each row execute function private.profiles_referral_code();
-
--- Existing accounts get their codes now (the trigger only covers new rows).
+-- Existing accounts get their codes first, before the trigger below exists: once it does, it
+-- refuses any change to a code, including this first one.
 do $$
 declare r record;
 begin
@@ -110,6 +108,9 @@ begin
   end loop;
 end;
 $$;
+
+create trigger profiles_referral_code before insert or update on public.profiles
+  for each row execute function private.profiles_referral_code();
 
 -- ---------------------------------------------------------------------------
 -- 3. Partner accounts

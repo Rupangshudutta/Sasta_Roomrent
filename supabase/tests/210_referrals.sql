@@ -151,24 +151,19 @@ select tests.logout();
 select tests.assert((select referral_reward_amount from public.platform_settings where id = 1) = 50, 'user cannot change reward amount');
 
 -- 4. Review. Since 0036 an approved reward goes into the wallet (wallet tests: 230_wallet.sql)
--- and the old bank payout of approved rewards is retired.
+-- and the old bank payout of approved rewards is gone (0037 dropped its RPCs, see 200).
 select id as id from public.referral_rewards where referred_owner_id = :'oa_id' \gset rw_a_
 select id as id from public.referral_rewards where referred_owner_id = :'od_id' \gset rw_d_
 select tests.login(:'adm_id');
 select tests.expect_error(format('select public.review_referral_reward(%L, false, null)', :'rw_d_id'), '23514', 'reject without reason');
 select public.review_referral_reward(:'rw_a_id', true, null);
 select tests.expect_error(format('select public.review_referral_reward(%L, true, null)', :'rw_a_id'), '23514', 'approve twice');
-select tests.assert(not exists (select 1 from public.admin_referral_balances()), 'nothing waits for a bank payout');
-select tests.expect_error(format($q$select public.record_referral_payout(%L, 'UTR123456')$q$, :'t_id'), '23514', 'old payout is retired');
 select public.review_referral_reward(:'rw_d_id', false, 'Owner was already talking to us');
 select tests.logout();
 select tests.assert((select balance = 50 from public.wallets where user_id = :'t_id'), 'approved reward is in the wallet');
 select tests.assert((select status = 'rejected' and review_note is not null from public.referral_rewards where id = :'rw_d_id'), 'reward rejected with reason');
 select tests.login(:'t_id');
 select tests.assert((select approved_amount = 50 and paid_amount = 0 from public.my_referral_totals()), 'approved total');
-select tests.logout();
-select tests.login(:'t_id');
-select tests.expect_error(format($q$select public.record_referral_payout(%L, 'UTR123456')$q$, :'t_id'), '42501', 'user records payout');
 select tests.logout();
 
 -- Leads: admin marks contacted or rejected; a joined lead stays joined.

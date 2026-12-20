@@ -5,6 +5,8 @@
 -- 2. Index changes from 0032: the redundant fingerprint index is gone, the index the
 --    duplicate check uses stays, and the foreign-key and list indexes the advisor reports as
 --    "unused" before launch are still there.
+-- 3. Mumbai review (issue #56, 0037): the two retired referral payout RPCs are gone and the
+--    admin wallet totals run as SECURITY INVOKER, still refused to everyone but an admin.
 begin;
 
 select tests.create_user('ag-t@test.local', '{"first_name":"Tina","phone":"9000000201"}') as id \gset t_
@@ -80,5 +82,29 @@ select tests.assert((
     'property_amenities_amenity_idx', 'reviews_booking_idx']) i
    where to_regclass('public.' || i) is not null
 ) = 16, 'indexes kept on purpose are still there');
+
+-- 3. Definer clean-up (0037).
+select tests.assert(to_regprocedure('public.record_referral_payout(uuid, text)') is null, 'retired payout RPC dropped');
+select tests.assert(to_regprocedure('public.admin_referral_balances(integer, integer)') is null, 'retired balances RPC dropped');
+select tests.assert(not (select prosecdef from pg_proc where oid = 'public.admin_wallet_totals()'::regprocedure),
+                    'admin wallet totals run as invoker');
+select tests.assert((
+  select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
+) = 17, 'signed-in users reach 17 SECURITY DEFINER RPCs (Advisor count after #56)');
+
+-- As invoker the totals still cover every wallet for an admin (RLS lets admins read all rows),
+-- and a tenant or owner is still refused instead of getting their own partial totals.
+insert into public.wallets (user_id, balance) values (:'t_id', 120), (:'o_id', 80);
+select tests.login(:'a_id');
+select tests.assert((select total_balance = 200 and wallets_with_balance = 2 from public.admin_wallet_totals()),
+                    'admin totals include other users');
+select tests.logout();
+select tests.login(:'t_id');
+select tests.expect_error('select * from public.admin_wallet_totals()', '42501', 'tenant reads wallet totals');
+select tests.logout();
+select tests.login(:'o_id');
+select tests.expect_error('select * from public.admin_wallet_totals()', '42501', 'owner reads wallet totals');
+select tests.logout();
 
 rollback;

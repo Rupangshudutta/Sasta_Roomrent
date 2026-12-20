@@ -150,39 +150,25 @@ update public.platform_settings set referral_reward_amount = 5000 where id = 1;
 select tests.logout();
 select tests.assert((select referral_reward_amount from public.platform_settings where id = 1) = 50, 'user cannot change reward amount');
 
--- 4. Review and payout. Minimum 500 by default; the seeker has one 50 reward.
+-- 4. Review. Since 0036 an approved reward goes into the wallet (wallet tests: 230_wallet.sql)
+-- and the old bank payout of approved rewards is retired.
 select id as id from public.referral_rewards where referred_owner_id = :'oa_id' \gset rw_a_
 select id as id from public.referral_rewards where referred_owner_id = :'od_id' \gset rw_d_
 select tests.login(:'adm_id');
 select tests.expect_error(format('select public.review_referral_reward(%L, false, null)', :'rw_d_id'), '23514', 'reject without reason');
 select public.review_referral_reward(:'rw_a_id', true, null);
 select tests.expect_error(format('select public.review_referral_reward(%L, true, null)', :'rw_a_id'), '23514', 'approve twice');
-select tests.assert(not exists (select 1 from public.admin_referral_balances()), 'below minimum is not ready to pay');
-select tests.expect_error(format($q$select public.record_referral_payout(%L, 'UTR123456')$q$, :'t_id'), '23514', 'payout without details');
-select tests.logout();
-
-insert into public.owner_payout_accounts (owner_id, method, account_holder_name, upi_vpa) values (:'t_id', 'upi', 'Ria Seeker', 'ria.seeker@okaxis');
-select tests.login(:'adm_id');
-select tests.expect_error(format($q$select public.record_referral_payout(%L, 'UTR123456')$q$, :'t_id'), '23514', 'payout below minimum');
-update public.platform_settings set referral_min_payout = 50 where id = 1;
-select tests.assert((select approved_amount = 50 and has_payout_details from public.admin_referral_balances() where recipient_id = :'t_id'), 'ready to pay at the minimum');
-select tests.expect_error(format($q$select public.record_referral_payout(%L, 'x')$q$, :'t_id'), '23514', 'payout without reference');
-select public.record_referral_payout(:'t_id', 'UTR123456') as id \gset pay_
-select tests.expect_error(format($q$select public.record_referral_payout(%L, 'UTR999999')$q$, :'t_id'), '23514', 'nothing left to pay twice');
-select tests.expect_error(format('select public.review_referral_reward(%L, false, %L)', :'rw_a_id', 'changed mind'), '23514', 'paid reward cannot be rejected');
+select tests.assert(not exists (select 1 from public.admin_referral_balances()), 'nothing waits for a bank payout');
+select tests.expect_error(format($q$select public.record_referral_payout(%L, 'UTR123456')$q$, :'t_id'), '23514', 'old payout is retired');
 select public.review_referral_reward(:'rw_d_id', false, 'Owner was already talking to us');
 select tests.logout();
-select tests.assert((select amount = 50 and reward_count = 1 and destination = 'UPI ria.seeker@okaxis' and paid_by = :'adm_id'
-  from public.referral_payouts where id = :'pay_id'), 'payout recorded with masked destination');
-select tests.assert((select status = 'paid' and payout_id = :'pay_id' from public.referral_rewards where id = :'rw_a_id'), 'reward marked paid');
+select tests.assert((select balance = 50 from public.wallets where user_id = :'t_id'), 'approved reward is in the wallet');
 select tests.assert((select status = 'rejected' and review_note is not null from public.referral_rewards where id = :'rw_d_id'), 'reward rejected with reason');
-select tests.assert(exists (select 1 from public.audit_log where action = 'referral.payout' and entity_id = :'pay_id'), 'payout audited');
 select tests.login(:'t_id');
-select tests.assert((select paid_amount = 50 from public.my_referral_totals()), 'paid total');
-select tests.assert((select count(*) from public.referral_payouts) = 1, 'seeker sees own payout');
+select tests.assert((select approved_amount = 50 and paid_amount = 0 from public.my_referral_totals()), 'approved total');
 select tests.logout();
-select tests.login(:'p_id');
-select tests.assert((select count(*) from public.referral_payouts) = 0, 'others'' payouts hidden');
+select tests.login(:'t_id');
+select tests.expect_error(format($q$select public.record_referral_payout(%L, 'UTR123456')$q$, :'t_id'), '42501', 'user records payout');
 select tests.logout();
 
 -- Leads: admin marks contacted or rejected; a joined lead stays joined.

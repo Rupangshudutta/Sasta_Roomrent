@@ -30,7 +30,7 @@ export default async function PartnerDashboardPage() {
         ) : null}
       </div>
       <PartnerStatusAlert partner={partner} />
-      <ReferralOverview userId={user.id} />
+      <ReferralOverview userId={user.id} role={user.role} />
     </section>
   );
 }

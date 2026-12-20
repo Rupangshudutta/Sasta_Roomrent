@@ -247,13 +247,13 @@ isOneToOne: true
                   ]
                 },"payments": {
                   Row: {
-                    "amount": number,"booking_id": string,"checkout": Json | null,"created_at": string,"currency": string,"failure_reason": string | null,"gateway": Database["public"]['Enums']["payment_gateway"],"gateway_order_id": string,"gateway_payment_id": string | null,"gateway_signature": string | null,"id": string,"paid_at": string | null,"payee_id": string,"payer_id": string,"purpose": Database["public"]['Enums']["payment_purpose"],"raw": Json | null,"refunded_at": string | null,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
+                    "amount": number,"booking_id": string,"checkout": Json | null,"created_at": string,"currency": string,"failure_reason": string | null,"gateway": Database["public"]['Enums']["payment_gateway"],"gateway_order_id": string,"gateway_payment_id": string | null,"gateway_signature": string | null,"id": string,"paid_at": string | null,"payee_id": string,"payer_id": string,"purpose": Database["public"]['Enums']["payment_purpose"],"raw": Json | null,"refunded_at": string | null,"status": Database["public"]['Enums']["payment_status"],"updated_at": string,"wallet_amount": number,"wallet_state": Database["public"]['Enums']["wallet_hold_state"]
                   }
                   Insert: {
-                    "amount": number,"booking_id": string,"checkout"?: Json | null,"created_at"?: string,"currency"?: string,"failure_reason"?: string | null,"gateway": Database["public"]['Enums']["payment_gateway"],"gateway_order_id": string,"gateway_payment_id"?: string | null,"gateway_signature"?: string | null,"id"?: string,"paid_at"?: string | null,"payee_id": string,"payer_id": string,"purpose": Database["public"]['Enums']["payment_purpose"],"raw"?: Json | null,"refunded_at"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount": number,"booking_id": string,"checkout"?: Json | null,"created_at"?: string,"currency"?: string,"failure_reason"?: string | null,"gateway": Database["public"]['Enums']["payment_gateway"],"gateway_order_id": string,"gateway_payment_id"?: string | null,"gateway_signature"?: string | null,"id"?: string,"paid_at"?: string | null,"payee_id": string,"payer_id": string,"purpose": Database["public"]['Enums']["payment_purpose"],"raw"?: Json | null,"refunded_at"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string,"wallet_amount"?: number,"wallet_state"?: Database["public"]['Enums']["wallet_hold_state"]
                   }
                   Update: {
-                    "amount"?: number,"booking_id"?: string,"checkout"?: Json | null,"created_at"?: string,"currency"?: string,"failure_reason"?: string | null,"gateway"?: Database["public"]['Enums']["payment_gateway"],"gateway_order_id"?: string,"gateway_payment_id"?: string | null,"gateway_signature"?: string | null,"id"?: string,"paid_at"?: string | null,"payee_id"?: string,"payer_id"?: string,"purpose"?: Database["public"]['Enums']["payment_purpose"],"raw"?: Json | null,"refunded_at"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount"?: number,"booking_id"?: string,"checkout"?: Json | null,"created_at"?: string,"currency"?: string,"failure_reason"?: string | null,"gateway"?: Database["public"]['Enums']["payment_gateway"],"gateway_order_id"?: string,"gateway_payment_id"?: string | null,"gateway_signature"?: string | null,"id"?: string,"paid_at"?: string | null,"payee_id"?: string,"payer_id"?: string,"purpose"?: Database["public"]['Enums']["payment_purpose"],"raw"?: Json | null,"refunded_at"?: string | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string,"wallet_amount"?: number,"wallet_state"?: Database["public"]['Enums']["wallet_hold_state"]
                   }
                   Relationships: [
                     {
@@ -278,13 +278,13 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "auto_approve_listings": boolean,"booking_token_amount": number,"commission_rate": number,"id": number,"max_photos_per_listing": number,"office_address": string,"payment_gateway": Database["public"]['Enums']["payment_gateway"],"platform_name": string,"referral_min_payout": number,"referral_reward_amount": number,"support_email": string,"support_phone": string,"updated_at": string,"whatsapp_number": string,"working_hours": string
+                    "auto_approve_listings": boolean,"booking_token_amount": number,"commission_rate": number,"id": number,"max_photos_per_listing": number,"office_address": string,"payment_gateway": Database["public"]['Enums']["payment_gateway"],"platform_name": string,"referral_min_payout": number,"referral_reward_amount": number,"support_email": string,"support_phone": string,"updated_at": string,"wallet_enabled": boolean,"wallet_owner_min_withdraw": number,"wallet_owner_withdraw_cap": number,"wallet_seeker_spend_cap": number,"whatsapp_number": string,"working_hours": string
                   }
                   Insert: {
-                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"referral_min_payout"?: number,"referral_reward_amount"?: number,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"whatsapp_number"?: string,"working_hours"?: string
+                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"referral_min_payout"?: number,"referral_reward_amount"?: number,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"wallet_enabled"?: boolean,"wallet_owner_min_withdraw"?: number,"wallet_owner_withdraw_cap"?: number,"wallet_seeker_spend_cap"?: number,"whatsapp_number"?: string,"working_hours"?: string
                   }
                   Update: {
-                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"referral_min_payout"?: number,"referral_reward_amount"?: number,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"whatsapp_number"?: string,"working_hours"?: string
+                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"referral_min_payout"?: number,"referral_reward_amount"?: number,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"wallet_enabled"?: boolean,"wallet_owner_min_withdraw"?: number,"wallet_owner_withdraw_cap"?: number,"wallet_seeker_spend_cap"?: number,"whatsapp_number"?: string,"working_hours"?: string
                   }
                   Relationships: [
                     
@@ -532,6 +532,99 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"wallet_entries": {
+                  Row: {
+                    "amount": number,"balance_after": number,"created_at": string,"created_by": string | null,"id": number,"kind": Database["public"]['Enums']["wallet_entry_kind"],"note": string | null,"payment_id": string | null,"reward_id": string | null,"user_id": string,"withdrawal_id": string | null
+                  }
+                  Insert: {
+                    "amount": number,"balance_after": number,"created_at"?: string,"created_by"?: string | null,"id"?: never,"kind": Database["public"]['Enums']["wallet_entry_kind"],"note"?: string | null,"payment_id"?: string | null,"reward_id"?: string | null,"user_id": string,"withdrawal_id"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"balance_after"?: number,"created_at"?: string,"created_by"?: string | null,"id"?: never,"kind"?: Database["public"]['Enums']["wallet_entry_kind"],"note"?: string | null,"payment_id"?: string | null,"reward_id"?: string | null,"user_id"?: string,"withdrawal_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wallet_entries_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_entries_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_entries_reward_id_fkey"
+      columns: ["reward_id"]
+isOneToOne: false
+      referencedRelation: "referral_rewards"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_entries_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "wallets"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "wallet_entries_withdrawal_id_fkey"
+      columns: ["withdrawal_id"]
+isOneToOne: false
+      referencedRelation: "wallet_withdrawals"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wallet_withdrawals": {
+                  Row: {
+                    "amount": number,"destination": string,"id": string,"method": Database["public"]['Enums']["payout_method"],"reference": string | null,"requested_at": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["wallet_withdrawal_status"],"user_id": string
+                  }
+                  Insert: {
+                    "amount": number,"destination": string,"id"?: string,"method": Database["public"]['Enums']["payout_method"],"reference"?: string | null,"requested_at"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["wallet_withdrawal_status"],"user_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"destination"?: string,"id"?: string,"method"?: Database["public"]['Enums']["payout_method"],"reference"?: string | null,"requested_at"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["wallet_withdrawal_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wallet_withdrawals_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_withdrawals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"wallets": {
+                  Row: {
+                    "balance": number,"created_at": string,"frozen_at": string | null,"frozen_by": string | null,"frozen_reason": string | null,"is_frozen": boolean,"updated_at": string,"user_id": string
+                  }
+                  Insert: {
+                    "balance"?: number,"created_at"?: string,"frozen_at"?: string | null,"frozen_by"?: string | null,"frozen_reason"?: string | null,"is_frozen"?: boolean,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "balance"?: number,"created_at"?: string,"frozen_at"?: string | null,"frozen_by"?: string | null,"frozen_reason"?: string | null,"is_frozen"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wallets_frozen_by_fkey"
+      columns: ["frozen_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -606,6 +699,17 @@ isOneToOne: false
               "approved_amount": number,"approved_count": number,"first_name": string,"has_payout_details": boolean,"last_name": string,"phone": string,"recipient_id": string,"role": Database["public"]['Enums']["user_role"]
             }[]
                            },
+"admin_set_wallet_frozen":
+{ Args: { "p_frozen": boolean,"p_reason"?: string,"p_user_id": string }; Returns: undefined
+                           },
+"admin_wallet_adjust":
+{ Args: { "p_amount": number,"p_reason": string,"p_user_id": string }; Returns: number
+                           },
+"admin_wallet_totals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "frozen_wallets": number,"open_withdrawal_amount": number,"open_withdrawals": number,"paid_withdrawal_amount": number,"spent_on_bookings": number,"total_balance": number,"wallets_with_balance": number
+            }[]
+                           },
 "approve_listing":
 { Args: { "p_property_id": string }; Returns: {
               "address_line1": string,
@@ -661,6 +765,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"cancel_wallet_withdrawal":
+{ Args: { "p_withdrawal_id": string }; Returns: undefined
+                           },
 "consume_rate_limit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
                            },
@@ -775,14 +882,23 @@ isOneToOne: false
 "release_expired_pending_signups":
 { Args: { "p_limit"?: number }; Returns: number
                            },
+"release_stale_wallet_holds":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "request_city":
 { Args: { "p_name": string,"p_state": string }; Returns: number
+                           },
+"request_wallet_withdrawal":
+{ Args: { "p_amount": number }; Returns: string
                            },
 "review_partner":
 { Args: { "p_note"?: string,"p_status": Database["public"]['Enums']["partner_status"],"p_user_id": string }; Returns: undefined
                            },
 "review_referral_reward":
 { Args: { "p_approve": boolean,"p_note"?: string,"p_reward_id": string }; Returns: undefined
+                           },
+"review_wallet_withdrawal":
+{ Args: { "p_note"?: string,"p_paid": boolean,"p_reference"?: string,"p_withdrawal_id": string }; Returns: undefined
                            },
 "search_listing_cards":
 { Args: { "p_amenities"?: (string)[],"p_city"?: string,"p_furnishing"?: (Database["public"]['Enums']["furnishing"])[],"p_gender"?: Database["public"]['Enums']["gender_preference"],"p_limit"?: number,"p_max_rent"?: number,"p_min_rating"?: number,"p_min_rent"?: number,"p_offset"?: number,"p_q"?: string,"p_sort"?: string,"p_types"?: (Database["public"]['Enums']["property_type"])[] }; Returns: Json
@@ -812,7 +928,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "booking_status": "pending"|"accepted"|"rejected"|"cancelled"|"active"|"completed","business_type": "individual"|"company"|"agency"|"broker","contact_interest": "pg"|"shared"|"single"|"flat"|"owner"|"other","furnishing": "furnished"|"semi_furnished"|"unfurnished","gender_preference": "any"|"male"|"female","listing_status": "draft"|"pending"|"approved"|"rejected"|"inactive","notification_type": "listing_approved"|"listing_rejected"|"booking_requested"|"booking_accepted"|"booking_rejected"|"booking_cancelled"|"booking_activated"|"booking_completed"|"review_received"|"system","partner_status": "pending"|"approved"|"rejected"|"suspended","payment_gateway": "razorpay"|"paysharp"|"cashfree"|"zoho","payment_purpose": "booking_token"|"security_deposit"|"rent","payment_status": "created"|"paid"|"failed"|"refunded","payout_method": "bank_account"|"upi","payout_verification_status": "unverified"|"verified"|"failed","property_type": "pg"|"shared_room"|"single_room"|"flat"|"hostel","referral_lead_status": "submitted"|"contacted"|"joined"|"rejected","referral_reward_status": "pending"|"approved"|"rejected"|"paid","referral_source": "code"|"lead","user_role": "tenant"|"owner"|"admin"|"partner","verification_status": "pending"|"verified"|"rejected"
+            "booking_status": "pending"|"accepted"|"rejected"|"cancelled"|"active"|"completed","business_type": "individual"|"company"|"agency"|"broker","contact_interest": "pg"|"shared"|"single"|"flat"|"owner"|"other","furnishing": "furnished"|"semi_furnished"|"unfurnished","gender_preference": "any"|"male"|"female","listing_status": "draft"|"pending"|"approved"|"rejected"|"inactive","notification_type": "listing_approved"|"listing_rejected"|"booking_requested"|"booking_accepted"|"booking_rejected"|"booking_cancelled"|"booking_activated"|"booking_completed"|"review_received"|"system","partner_status": "pending"|"approved"|"rejected"|"suspended","payment_gateway": "razorpay"|"paysharp"|"cashfree"|"zoho","payment_purpose": "booking_token"|"security_deposit"|"rent","payment_status": "created"|"paid"|"failed"|"refunded","payout_method": "bank_account"|"upi","payout_verification_status": "unverified"|"verified"|"failed","property_type": "pg"|"shared_room"|"single_room"|"flat"|"hostel","referral_lead_status": "submitted"|"contacted"|"joined"|"rejected","referral_reward_status": "pending"|"approved"|"rejected"|"paid","referral_source": "code"|"lead","user_role": "tenant"|"owner"|"admin"|"partner","verification_status": "pending"|"verified"|"rejected","wallet_entry_kind": "reward"|"reward_reversal"|"booking_spend"|"booking_release"|"booking_return"|"withdrawal"|"withdrawal_reversal"|"admin_credit"|"admin_debit"|"account_closed","wallet_hold_state": "none"|"held"|"released"|"spent"|"returned","wallet_withdrawal_status": "requested"|"paid"|"rejected"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -928,7 +1044,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "booking_status": ["pending", "accepted", "rejected", "cancelled", "active", "completed"],"business_type": ["individual", "company", "agency", "broker"],"contact_interest": ["pg", "shared", "single", "flat", "owner", "other"],"furnishing": ["furnished", "semi_furnished", "unfurnished"],"gender_preference": ["any", "male", "female"],"listing_status": ["draft", "pending", "approved", "rejected", "inactive"],"notification_type": ["listing_approved", "listing_rejected", "booking_requested", "booking_accepted", "booking_rejected", "booking_cancelled", "booking_activated", "booking_completed", "review_received", "system"],"partner_status": ["pending", "approved", "rejected", "suspended"],"payment_gateway": ["razorpay", "paysharp", "cashfree", "zoho"],"payment_purpose": ["booking_token", "security_deposit", "rent"],"payment_status": ["created", "paid", "failed", "refunded"],"payout_method": ["bank_account", "upi"],"payout_verification_status": ["unverified", "verified", "failed"],"property_type": ["pg", "shared_room", "single_room", "flat", "hostel"],"referral_lead_status": ["submitted", "contacted", "joined", "rejected"],"referral_reward_status": ["pending", "approved", "rejected", "paid"],"referral_source": ["code", "lead"],"user_role": ["tenant", "owner", "admin", "partner"],"verification_status": ["pending", "verified", "rejected"]
+            "booking_status": ["pending", "accepted", "rejected", "cancelled", "active", "completed"],"business_type": ["individual", "company", "agency", "broker"],"contact_interest": ["pg", "shared", "single", "flat", "owner", "other"],"furnishing": ["furnished", "semi_furnished", "unfurnished"],"gender_preference": ["any", "male", "female"],"listing_status": ["draft", "pending", "approved", "rejected", "inactive"],"notification_type": ["listing_approved", "listing_rejected", "booking_requested", "booking_accepted", "booking_rejected", "booking_cancelled", "booking_activated", "booking_completed", "review_received", "system"],"partner_status": ["pending", "approved", "rejected", "suspended"],"payment_gateway": ["razorpay", "paysharp", "cashfree", "zoho"],"payment_purpose": ["booking_token", "security_deposit", "rent"],"payment_status": ["created", "paid", "failed", "refunded"],"payout_method": ["bank_account", "upi"],"payout_verification_status": ["unverified", "verified", "failed"],"property_type": ["pg", "shared_room", "single_room", "flat", "hostel"],"referral_lead_status": ["submitted", "contacted", "joined", "rejected"],"referral_reward_status": ["pending", "approved", "rejected", "paid"],"referral_source": ["code", "lead"],"user_role": ["tenant", "owner", "admin", "partner"],"verification_status": ["pending", "verified", "rejected"],"wallet_entry_kind": ["reward", "reward_reversal", "booking_spend", "booking_release", "booking_return", "withdrawal", "withdrawal_reversal", "admin_credit", "admin_debit", "account_closed"],"wallet_hold_state": ["none", "held", "released", "spent", "returned"],"wallet_withdrawal_status": ["requested", "paid", "rejected", "cancelled"]
           }
         }
 } as const

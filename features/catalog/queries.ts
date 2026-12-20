@@ -87,6 +87,11 @@ const fallbackSettings: PlatformSettings = {
   payment_gateway: "paysharp",
   referral_reward_amount: 50,
   referral_min_payout: 500,
+  // Fallback only when the database cannot be read: no wallet use then.
+  wallet_enabled: false,
+  wallet_seeker_spend_cap: 100,
+  wallet_owner_withdraw_cap: 100,
+  wallet_owner_min_withdraw: 50,
   updated_at: new Date(0).toISOString(),
 };
 

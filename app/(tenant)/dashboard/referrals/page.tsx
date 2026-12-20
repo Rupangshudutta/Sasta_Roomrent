@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { PayoutHistory } from "@/features/referrals/components/earnings";
 import { ReferralOverview } from "@/features/referrals/components/referral-overview";
-import { ReferralPayoutSection } from "@/features/referrals/components/payout-section";
+import { getMyPayouts } from "@/features/referrals/queries";
 import { getCurrentUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Refer & earn" };
@@ -9,6 +11,7 @@ export const metadata: Metadata = { title: "Refer & earn" };
 export default async function TenantReferralsPage() {
   const user = await getCurrentUser();
   if (!user) return null;
+  const payouts = await getMyPayouts();
   return (
     <section className="mx-auto max-w-4xl space-y-6">
       <div>
@@ -17,8 +20,15 @@ export default async function TenantReferralsPage() {
           Know someone who rents out rooms? Invite them to list on Sasta Room with your code.
         </p>
       </div>
-      <ReferralOverview userId={user.id} />
-      <ReferralPayoutSection userId={user.id} />
+      <ReferralOverview userId={user.id} role={user.role} />
+      {payouts.length > 0 ? (
+        <Card>
+          <CardHeader title="Earlier payouts" />
+          <CardBody>
+            <PayoutHistory payouts={payouts} />
+          </CardBody>
+        </Card>
+      ) : null}
     </section>
   );
 }

@@ -152,17 +152,6 @@ export type AdminReward = Tables["referral_rewards"]["Row"] & {
 
 export type AdminLead = Tables["referral_leads"]["Row"] & { partner: Person | null };
 
-export type AdminBalance = {
-  recipient_id: string;
-  first_name: string;
-  last_name: string;
-  role: Enums["user_role"];
-  phone: string | null;
-  approved_amount: number;
-  approved_count: number;
-  has_payout_details: boolean;
-};
-
 export type AdminPayout = Tables["referral_payouts"]["Row"] & { recipient: Person | null };
 
 type Page<T> = { rows: T[]; total: number };
@@ -237,20 +226,6 @@ export const getAdminLeads = cache(
     return { rows: (data ?? []) as unknown as AdminLead[], total: count ?? 0 };
   },
 );
-
-export const getAdminBalances = cache(async (): Promise<AdminBalance[]> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_referral_balances", { p_limit: 200 });
-  if (error) {
-    console.error("referrals.adminBalances failed", { code: error.code });
-    return [];
-  }
-  return (data ?? []).map((row) => ({
-    ...row,
-    approved_amount: Number(row.approved_amount),
-    approved_count: Number(row.approved_count),
-  }));
-});
 
 export const getAdminRecentPayouts = cache(async (limit = 20): Promise<AdminPayout[]> => {
   const supabase = await createClient();

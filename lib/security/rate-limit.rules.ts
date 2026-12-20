@@ -34,4 +34,6 @@ export const rateLimitRules = {
   phoneChange: { scope: "phone-change", limit: 5, windowSeconds: 24 * 60 * 60 },
   /** Per partner: owner leads a day. A partner visits owners in person, so 30 is generous. */
   referralLead: { scope: "referral-lead", limit: 30, windowSeconds: 24 * 60 * 60 },
+  /** Per account: wallet withdrawal requests and cancels. Only one can be open at a time anyway. */
+  walletWithdraw: { scope: "wallet-withdraw", limit: 10, windowSeconds: 24 * 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;

@@ -18,20 +18,22 @@ export default async function OwnerReferralsPage() {
       <div>
         <h1 className="text-2xl font-bold">Refer &amp; earn</h1>
         <p className="text-muted text-sm">
-          Invite other owners to list on Sasta Room. Rewards go to the payout details on your{" "}
-          <Link href="/owner/payouts" className="text-primary hover:underline">
-            Payouts
-          </Link>{" "}
-          page.
+          Invite other owners to list on Sasta Room. Approved rewards go into your{" "}
+          <Link href="/owner/wallet" className="text-primary hover:underline">
+            wallet
+          </Link>
+          .
         </p>
       </div>
-      <ReferralOverview userId={user.id} />
-      <Card>
-        <CardHeader title="Referral payouts received" />
-        <CardBody>
-          <PayoutHistory payouts={payouts} />
-        </CardBody>
-      </Card>
+      <ReferralOverview userId={user.id} role={user.role} />
+      {payouts.length > 0 ? (
+        <Card>
+          <CardHeader title="Earlier payouts" />
+          <CardBody>
+            <PayoutHistory payouts={payouts} />
+          </CardBody>
+        </Card>
+      ) : null}
     </section>
   );
 }

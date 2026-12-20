@@ -28,7 +28,8 @@
   // is faster overall; every page does several queries.
   "placement": { "mode": "smart" },
   // `scheduled()` in worker.ts: 00:00 UTC daily (Supabase keep-alive, rate-limit purge) and
-  // minute 30 of every hour (release unconfirmed sign-ups, #36; HOURLY_CRON in worker.ts).
+  // minute 30 of every hour (release unconfirmed sign-ups, #36, and stale wallet holds, #46;
+  // HOURLY_CRON in worker.ts).
   "triggers": {
     "crons": ["0 0 * * *", "30 * * * *"],
   },

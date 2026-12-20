@@ -14,6 +14,7 @@ import {
   PlusCircle,
   UserRound,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -33,6 +34,7 @@ export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly
       { href: "/dashboard/bookings", label: "My requests", Icon: CalendarCheck },
       { href: "/dashboard/favorites", label: "Saved rooms", Icon: Heart },
       { href: "/dashboard/payments", label: "Payments", Icon: CreditCard },
+      { href: "/dashboard/wallet", label: "Wallet", Icon: Wallet },
       { href: "/dashboard/referrals", label: "Refer & earn", Icon: Gift },
       { href: "/dashboard/profile", label: "Profile", Icon: UserRound },
     ],
@@ -45,6 +47,7 @@ export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly
       { href: "/owner/properties/new", label: "Add listing", Icon: PlusCircle },
       { href: "/owner/bookings", label: "Booking requests", Icon: CalendarCheck },
       { href: "/owner/payouts", label: "Payouts", Icon: Landmark },
+      { href: "/owner/wallet", label: "Wallet", Icon: Wallet },
       { href: "/owner/referrals", label: "Refer & earn", Icon: Gift },
       { href: "/owner/profile", label: "Profile", Icon: UserRound },
     ],
@@ -54,7 +57,7 @@ export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly
     items: [
       { href: "/partner", label: "Overview", Icon: LayoutDashboard },
       { href: "/partner/leads", label: "Owner leads", Icon: ClipboardList },
-      { href: "/partner/payouts", label: "Payouts", Icon: Landmark },
+      { href: "/partner/payouts", label: "Wallet", Icon: Wallet },
       { href: "/partner/profile", label: "Profile", Icon: UserRound },
     ],
   },
@@ -69,6 +72,7 @@ export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly
       { href: "/admin/payouts", label: "Payout details", Icon: Landmark },
       { href: "/admin/partners", label: "Partners", Icon: Handshake },
       { href: "/admin/referrals", label: "Referrals", Icon: BadgeIndianRupee },
+      { href: "/admin/wallets", label: "Wallets", Icon: Wallet },
     ],
   },
 };

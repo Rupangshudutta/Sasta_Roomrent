@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { getBookingById } from "@/features/bookings/queries";
 import { getPlatformSettings } from "@/features/catalog/queries";
+import { walletUseForToken } from "@/features/wallet/schema";
 import { fail, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
 import { getCurrentUser } from "@/lib/auth/session";
 import { invalidateSharedCache } from "@/lib/cache/shared-cache";
@@ -45,7 +46,9 @@ import { checkPaymentSchema, createOrderSchema, paymentGatewaySchema } from "./s
 export type CreateOrderData = {
   paymentId: string;
   gateway: GatewayId;
+  /** What the gateway charges: the token minus the wallet part. */
   amount: number;
+  walletAmount: number;
   description: string;
   checkout: ClientCheckout;
   prefill: { name: string; email: string; phone: string };
@@ -85,11 +88,12 @@ function toClient(handle: CheckoutHandle): ClientCheckout {
 export async function createBookingTokenOrderAction(input: {
   bookingId: string;
   device: "mobile" | "desktop";
+  useWallet?: boolean;
 }): Promise<ActionResult<CreateOrderData>> {
   if (!paymentsAvailable()) return fail("forbidden", "Online payments are not available yet.");
   const parsed = createOrderSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
-  const { bookingId, device } = parsed.data;
+  const { bookingId, device, useWallet } = parsed.data;
 
   const user = await getCurrentUser();
   if (!user) return fail("unauthenticated", "Please sign in again.");
@@ -105,8 +109,10 @@ export async function createBookingTokenOrderAction(input: {
     return fail("validation", "Add your mobile number in your profile before paying.");
 
   const settings = await getPlatformSettings();
-  const amount = Number(settings.booking_token_amount);
-  if (!(amount > 0)) return fail("forbidden", "No booking token is required for this platform.");
+  const tokenAmount = Number(settings.booking_token_amount);
+  if (!(tokenAmount > 0))
+    return fail("forbidden", "No booking token is required for this platform.");
+  const admin = createAdminClient();
 
   let gateway: GatewayId;
   try {
@@ -125,11 +131,10 @@ export async function createBookingTokenOrderAction(input: {
     email: user.email ?? "",
     phone: user.phone,
   };
-  const admin = createAdminClient();
   const { data: existing, error: readError } = await admin
     .from("payments")
     .select(
-      "id, booking_id, purpose, gateway, gateway_order_id, gateway_payment_id, status, checkout, amount",
+      "id, booking_id, purpose, gateway, gateway_order_id, gateway_payment_id, status, checkout, amount, wallet_amount, wallet_state",
     )
     .eq("booking_id", bookingId)
     .eq("purpose", "booking_token")
@@ -139,10 +144,32 @@ export async function createBookingTokenOrderAction(input: {
   if (existing?.some((p) => p.status === "paid"))
     return fail("conflict", "The booking token for this request is already paid.");
 
+  // Wallet part (issue #46). Money held by this booking's own open order counts as available:
+  // that order is reused, or retired (which gives it back) before the new one is written. The
+  // database checks the cap, the balance and the sum again, under a lock on the wallet.
+  const open = existing?.find((p) => p.status === "created");
+  let walletAmount = 0;
+  if (useWallet) {
+    const { data: wallet, error: walletError } = await admin
+      .from("wallets")
+      .select("balance, is_frozen")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (walletError) return fail("upstream", "Could not read your wallet. Please try again.");
+    const heldHere = open?.wallet_state === "held" ? Number(open.wallet_amount) : 0;
+    walletAmount = walletUseForToken({
+      balance: Number(wallet?.balance ?? 0) + heldHere,
+      cap: Number(settings.wallet_seeker_spend_cap),
+      tokenAmount,
+      enabled: settings.wallet_enabled,
+      frozen: wallet?.is_frozen ?? false,
+    });
+  }
+  const amount = Math.round((tokenAmount - walletAmount) * 100) / 100;
+
   // One open order per booking (payments_one_open_order_idx), so a second tab or a double
   // click reuses it instead of opening a second chargeable order. Check it with its gateway
   // first: it may have been paid a moment ago.
-  const open = existing?.find((p) => p.status === "created");
   if (open) {
     let outcome;
     try {
@@ -166,19 +193,22 @@ export async function createBookingTokenOrderAction(input: {
         open.gateway === gateway &&
         handle &&
         Number(open.amount) === amount &&
+        Number(open.wallet_amount) === walletAmount &&
         handleFits(handle, device)
       )
         return ok({
           paymentId: open.id,
           gateway,
           amount,
+          walletAmount,
           description,
           checkout: toClient(handle),
           prefill,
         });
-      // Different gateway, device or amount, or an expired session: retire it. If it is still
-      // paid later, its webhook records the payment (failed -> paid is allowed) and a second
-      // token for the same booking is flagged for refund.
+      // Different gateway, device, amount or wallet choice, or an expired session: retire it
+      // (its wallet part goes back, migration 0036). If it is still paid later, its webhook
+      // records the payment (failed -> paid is allowed) and a second token for the same booking
+      // is flagged for refund.
       await admin
         .from("payments")
         .update({ status: "failed", failure_reason: "Superseded by a new payment attempt" })
@@ -197,6 +227,7 @@ export async function createBookingTokenOrderAction(input: {
       payee_id: booking.owner_id,
       purpose: "booking_token",
       amount,
+      wallet_amount: walletAmount,
       gateway,
       gateway_order_id: orderRef,
       status: "created",
@@ -205,6 +236,12 @@ export async function createBookingTokenOrderAction(input: {
     .single();
   if (insertError?.code === "23505")
     return fail("conflict", "A payment for this booking is already open. Please try again.");
+  if (walletAmount > 0 && (insertError?.code === "23514" || insertError?.code === "42501"))
+    // Balance, cap or hold changed since the page loaded (another tab, an admin): say so.
+    return fail(
+      "conflict",
+      "Your wallet balance changed. Refresh the page and try again, or pay without the wallet.",
+    );
   if (insertError || !row) {
     logger.error("payments.createOrder insert_failed", { code: insertError?.code ?? "no_row" });
     return fail("upstream", "Could not start the payment. Please try again.");
@@ -253,6 +290,7 @@ export async function createBookingTokenOrderAction(input: {
     paymentId: row.id,
     gateway,
     amount,
+    walletAmount,
     description,
     checkout: toClient(handle),
     prefill,

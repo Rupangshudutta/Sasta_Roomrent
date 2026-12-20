@@ -72,11 +72,28 @@ function isMobileDevice(): boolean {
   );
 }
 
-export function PayTokenButton({ bookingId, amount }: { bookingId: string; amount: number }) {
+export function PayTokenButton({
+  bookingId,
+  amount,
+  walletAvailable = 0,
+}: {
+  bookingId: string;
+  /** The whole token. */
+  amount: number;
+  /** Most the wallet can pay (issue #46); 0 hides the checkbox. */
+  walletAvailable?: number;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<Message>(null);
-  const [upi, setUpi] = useState<{ paymentId: string; checkout: ClientCheckout } | null>(null);
+  const [useWallet, setUseWallet] = useState(false);
+  const [upi, setUpi] = useState<{
+    paymentId: string;
+    checkout: ClientCheckout;
+    amount: number;
+  } | null>(null);
+  const walletPart = useWallet ? walletAvailable : 0;
+  const upiAmount = Math.round((amount - walletPart) * 100) / 100;
   const polls = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -138,7 +155,7 @@ export function PayTokenButton({ bookingId, amount }: { bookingId: string; amoun
   const openCheckout = async (order: CreateOrderData) => {
     const { checkout } = order;
     if (checkout.kind === "paysharp_intent" || checkout.kind === "paysharp_qr") {
-      setUpi({ paymentId: order.paymentId, checkout });
+      setUpi({ paymentId: order.paymentId, checkout, amount: order.amount });
       poll(order.paymentId);
       return;
     }
@@ -211,6 +228,7 @@ export function PayTokenButton({ bookingId, amount }: { bookingId: string; amoun
       const created = await createBookingTokenOrderAction({
         bookingId,
         device: isMobileDevice() ? "mobile" : "desktop",
+        useWallet: walletAvailable > 0 && useWallet,
       });
       if (!created.ok) {
         setMessage({ tone: "error", text: created.message });
@@ -233,14 +251,37 @@ export function PayTokenButton({ bookingId, amount }: { bookingId: string; amoun
       {upi ? (
         <UpiPanel
           checkout={upi.checkout}
-          amount={amount}
+          amount={upi.amount}
           onCheck={() => startTransition(async () => void (await check(upi.paymentId, false)))}
           checking={pending}
         />
       ) : (
-        <Button onClick={pay} loading={pending} fullWidth>
-          Pay booking token {formatInr(amount)} by UPI
-        </Button>
+        <>
+          {walletAvailable > 0 ? (
+            <label className="border-border flex items-start gap-3 rounded-lg border p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={useWallet}
+                onChange={(e) => setUseWallet(e.target.checked)}
+                disabled={pending}
+                className="accent-primary mt-0.5 h-5 w-5 shrink-0"
+              />
+              <span>
+                <span className="font-medium">Use wallet money ({formatInr(walletAvailable)})</span>
+                <span className="text-muted block text-xs">
+                  {useWallet
+                    ? `${formatInr(walletAvailable)} from your wallet + ${formatInr(upiAmount)} by UPI = ${formatInr(amount)}.`
+                    : "From your referral rewards. You pay the rest by UPI."}
+                </span>
+              </span>
+            </label>
+          ) : null}
+          <Button onClick={pay} loading={pending} fullWidth>
+            {walletPart > 0
+              ? `Pay ${formatInr(upiAmount)} by UPI`
+              : `Pay booking token ${formatInr(amount)} by UPI`}
+          </Button>
+        </>
       )}
       <p className="text-muted flex items-start gap-2 text-xs">
         <ShieldCheck className="text-success mt-0.5 h-4 w-4 shrink-0" aria-hidden />

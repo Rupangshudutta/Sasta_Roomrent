@@ -53,12 +53,16 @@ export const getAdminPayments = cache(
     const from = (page - 1) * pageSize;
     let query = supabase.from("payments").select(withBooking, { count: "exact" });
     if (status !== "all") query = query.eq("status", status);
-    const [{ data, count, error }, { data: all }] = await Promise.all([
+    // Totals are summed in Postgres (issue #44): loading every payment row would stop at the
+    // Data API's 1,000-row cap and under-report the money.
+    const [{ data, count, error }, sums] = await Promise.all([
       query.order("created_at", { ascending: false }).range(from, from + pageSize - 1),
-      supabase.from("payments").select("status, amount"),
+      supabase.rpc("admin_payment_totals"),
     ]);
     const totals: Record<PaymentStatus, number> = { created: 0, paid: 0, failed: 0, refunded: 0 };
-    for (const row of all ?? []) totals[row.status] += Number(row.amount);
+    if (sums.error)
+      console.error("payments.getAdminPayments totals failed", { code: sums.error.code });
+    for (const row of sums.data ?? []) totals[row.status] += Number(row.amount);
     if (error) {
       console.error("payments.getAdminPayments failed", { code: error.code });
       return { rows: [], total: 0, totals };

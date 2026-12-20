@@ -116,9 +116,11 @@ export const getMyBookingCounts = cache(
   async (party: BookingParty): Promise<Record<BookingStatus, number> & { total: number }> => {
     const filter = await partyFilter(party);
     const supabase = await createClient();
-    const { data } = filter
-      ? await supabase.from("bookings").select("status").eq(filter.column, filter.id)
-      : { data: [] };
+    // Grouped in Postgres (issue #44), so the counts stay exact past the 1,000-row cap.
+    const { data, error } = filter
+      ? await supabase.rpc("my_booking_counts", { p_party: party })
+      : { data: [], error: null };
+    if (error) console.error("bookings.getMyBookingCounts failed", { code: error.code });
     const counts = {
       pending: 0,
       accepted: 0,
@@ -129,8 +131,8 @@ export const getMyBookingCounts = cache(
       total: 0,
     };
     for (const row of data ?? []) {
-      counts[row.status] += 1;
-      counts.total += 1;
+      counts[row.status] += Number(row.n);
+      counts.total += Number(row.n);
     }
     return counts;
   },

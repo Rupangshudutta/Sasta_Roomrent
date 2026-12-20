@@ -41,7 +41,7 @@ export default async function AdminDashboardPage() {
           label="Users"
           value={overview.users.total}
           Icon={Users}
-          hint={`${overview.users.owners} owners · ${overview.users.tenants} tenants · ${overview.users.blocked} blocked`}
+          hint={`${overview.users.owners} owners · ${overview.users.tenants} tenants · ${overview.users.partners} partners · ${overview.users.blocked} blocked`}
         />
         <StatTile
           label="Booking requests"

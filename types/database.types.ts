@@ -591,7 +591,17 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_referral_balances":
+            "admin_overview_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bucket": string,"metric": string,"n": number
+            }[]
+                           },
+"admin_payment_totals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "amount": number,"status": Database["public"]['Enums']["payment_status"]
+            }[]
+                           },
+"admin_referral_balances":
 { Args: { "p_limit"?: number,"p_offset"?: number }; Returns: {
               "approved_amount": number,"approved_count": number,"first_name": string,"has_payout_details": boolean,"last_name": string,"phone": string,"recipient_id": string,"role": Database["public"]['Enums']["user_role"]
             }[]
@@ -681,6 +691,11 @@ isOneToOne: false
                            },
 "mark_contact_message":
 { Args: { "p_id": number,"p_read": boolean }; Returns: undefined
+                           },
+"my_booking_counts":
+{ Args: { "p_party": string }; Returns: {
+              "n": number,"status": Database["public"]['Enums']["booking_status"]
+            }[]
                            },
 "my_referral_totals":
 { Args: Record<PropertyKey, never>; Returns: {

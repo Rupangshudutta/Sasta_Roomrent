@@ -44,7 +44,8 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
         <h1 className="text-2xl font-bold">Payments</h1>
         <p className="text-muted text-sm">
           Booking tokens. Status is always confirmed with the gateway; refunds are issued from the
-          gateway&apos;s dashboard and reflected here automatically.
+          gateway&apos;s dashboard and reflected here automatically. Totals are what the gateway
+          collected (UPI); the owner is owed the whole token, wallet part included.
         </p>
       </div>
       <PaymentGatewayCard
@@ -94,7 +95,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
             <tr>
               <th className="px-4 py-3">Date</th>
               <th className="px-4 py-3">Booking</th>
-              <th className="px-4 py-3">Amount</th>
+              <th className="px-4 py-3">Token</th>
               <th className="px-4 py-3">Gateway</th>
               <th className="px-4 py-3">Order</th>
               <th className="px-4 py-3">Payment</th>
@@ -113,7 +114,14 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
                 <tr key={p.id}>
                   <td className="px-4 py-3">{formatDateTime(p.created_at)}</td>
                   <td className="px-4 py-3">{p.booking?.property?.title ?? p.booking_id}</td>
-                  <td className="px-4 py-3 font-medium">{formatInr(p.amount)}</td>
+                  <td className="px-4 py-3 font-medium">
+                    {formatInr(Number(p.amount) + Number(p.wallet_amount))}
+                    {Number(p.wallet_amount) > 0 ? (
+                      <span className="text-muted block text-xs font-normal">
+                        {formatInr(p.amount)} UPI + {formatInr(p.wallet_amount)} wallet
+                      </span>
+                    ) : null}
+                  </td>
                   <td className="px-4 py-3 capitalize">{p.gateway}</td>
                   <td className="px-4 py-3 font-mono text-xs">{p.gateway_order_id}</td>
                   <td className="px-4 py-3 font-mono text-xs">

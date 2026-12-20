@@ -58,7 +58,14 @@ export default async function TenantPaymentsPage() {
                     )}
                   </td>
                   <td className="px-4 py-3 capitalize">{p.purpose.replace("_", " ")}</td>
-                  <td className="px-4 py-3 font-medium">{formatInr(p.amount)}</td>
+                  <td className="px-4 py-3 font-medium">
+                    {formatInr(Number(p.amount) + Number(p.wallet_amount))}
+                    {Number(p.wallet_amount) > 0 ? (
+                      <span className="text-muted block text-xs font-normal">
+                        {formatInr(p.wallet_amount)} from wallet
+                      </span>
+                    ) : null}
+                  </td>
                   <td className="px-4 py-3 font-mono text-xs">
                     {p.gateway_payment_id ?? p.gateway_order_id}
                   </td>

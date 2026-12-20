@@ -4,7 +4,7 @@ import { indianPhoneSchema } from "@/features/auth/schema";
 
 /**
  * Validation for the referral program (issue #42). The database (0034) enforces the same rules
- * and the ones a form cannot know (who may add leads, one reward per owner, the payout minimum).
+ * and the ones a form cannot know (who may add leads, one reward per owner).
  */
 
 const optionalText = (max: number, message: string) =>
@@ -51,16 +51,6 @@ export const leadDecisionSchema = z.object({
   note: optionalText(300, "Keep the note under 300 characters"),
 });
 
-export const recordPayoutSchema = z.object({
-  recipientId: z.uuid(),
-  reference: z
-    .string()
-    .trim()
-    .min(3, "Enter the payment reference (UTR)")
-    .max(60, "Keep the reference under 60 characters")
-    .regex(/^[A-Za-z0-9 ./_-]+$/, "Use letters, numbers, spaces and - / . _ only"),
-});
-
 // Two decimals, like the numeric(10,2) columns.
 const rupees = (max: number) =>
   z.coerce
@@ -69,9 +59,9 @@ const rupees = (max: number) =>
     .max(max, `At most ${max}`)
     .transform((v) => Math.round(v * 100) / 100);
 
+// The partner withdrawal minimum (referral_min_payout) is set with the wallet settings (0036).
 export const referralSettingsSchema = z.object({
   rewardAmount: rupees(100000),
-  minPayout: rupees(1000000),
 });
 
 export const rewardStatusFilterSchema = z.object({
@@ -91,7 +81,7 @@ export const leadStatusFilterSchema = z.object({
 
 export const rewardStatusLabels = {
   pending: "Waiting for review",
-  approved: "Approved, not paid yet",
+  approved: "Added to wallet",
   rejected: "Not approved",
   paid: "Paid",
 } as const;

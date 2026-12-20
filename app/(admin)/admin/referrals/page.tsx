@@ -1,4 +1,5 @@
 import type { Metadata, Route } from "next";
+import Link from "next/link";
 
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -7,14 +8,10 @@ import { Pagination } from "@/components/ui/pagination";
 import { PAGE_SIZE } from "@/features/admin/schema";
 import { getPlatformSettings } from "@/features/catalog/queries";
 import { reviewRewardAction, updateLeadAction } from "@/features/referrals/actions";
-import {
-  RecordPayoutForm,
-  ReferralSettingsForm,
-} from "@/features/referrals/components/admin-forms";
+import { ReferralSettingsForm } from "@/features/referrals/components/admin-forms";
 import { DecisionForm } from "@/features/referrals/components/decision-form";
 import { StatusTabs } from "@/features/referrals/components/status-tabs";
 import {
-  getAdminBalances,
   getAdminLeads,
   getAdminRecentPayouts,
   getAdminRewards,
@@ -31,7 +28,7 @@ export const metadata: Metadata = { title: "Referrals" };
 
 const rewardTabs = [
   { value: "pending", label: "To review" },
-  { value: "approved", label: "Approved" },
+  { value: "approved", label: "In wallets" },
   { value: "paid", label: "Paid" },
   { value: "rejected", label: "Rejected" },
   { value: "all", label: "All" },
@@ -65,9 +62,8 @@ export default async function AdminReferralsPage({ searchParams }: PageProps<"/a
     page: raw.rewardsPage,
   });
   const leadFilter = leadStatusFilterSchema.parse({ status: raw.leads, page: raw.leadsPage });
-  const [settings, balances, rewards, leads, payouts] = await Promise.all([
+  const [settings, rewards, leads, payouts] = await Promise.all([
     getPlatformSettings(),
-    getAdminBalances(),
     getAdminRewards(rewardFilter.status, rewardFilter.page, PAGE_SIZE),
     getAdminLeads(leadFilter.status, leadFilter.page, PAGE_SIZE),
     getAdminRecentPayouts(),
@@ -92,50 +88,13 @@ export default async function AdminReferralsPage({ searchParams }: PageProps<"/a
         <h1 className="text-2xl font-bold">Referrals</h1>
         <p className="text-muted text-sm">
           A reward is created when a referred owner&apos;s first listing is approved. Review each
-          one, pay approved rewards by hand once a person reaches the minimum, then record the
-          payment reference here.
+          one: an approved reward goes into the person&apos;s wallet. Withdrawals are paid from{" "}
+          <Link href="/admin/wallets" className="text-primary hover:underline">
+            Wallets
+          </Link>
+          .
         </p>
       </div>
-
-      <Card>
-        <CardHeader
-          title="Ready to pay"
-          description={`People whose approved rewards reach ${formatInr(settings.referral_min_payout)}. Send the money first, then record the UTR.`}
-        />
-        <CardBody>
-          {balances.length === 0 ? (
-            <p className="text-muted text-sm">Nobody has reached the minimum yet.</p>
-          ) : (
-            <ul className="divide-border/60 divide-y text-sm">
-              {balances.map((b) => (
-                <li
-                  key={b.recipient_id}
-                  className="flex flex-wrap items-start justify-between gap-3 py-3"
-                >
-                  <div>
-                    <p className="font-medium">
-                      {b.first_name} {b.last_name} <Badge tone="neutral">{b.role}</Badge>
-                    </p>
-                    <p className="text-muted text-xs">
-                      {formatInr(b.approved_amount)} for {b.approved_count} referral
-                      {b.approved_count === 1 ? "" : "s"} · {b.phone ?? "no phone"}
-                    </p>
-                    {!b.has_payout_details ? (
-                      <p className="text-danger text-xs">
-                        No payout details yet; ask them to add a UPI ID.
-                      </p>
-                    ) : null}
-                  </div>
-                  <RecordPayoutForm recipientId={b.recipient_id} disabled={!b.has_payout_details} />
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="text-muted mt-4 text-xs">
-            UPI IDs and masked bank details are on the Payout details page.
-          </p>
-        </CardBody>
-      </Card>
 
       <div className="space-y-4">
         <h2 className="text-xl font-semibold">Rewards</h2>
@@ -196,6 +155,7 @@ export default async function AdminReferralsPage({ searchParams }: PageProps<"/a
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end">
+                        {/* Rejecting an approved reward takes it back out of the wallet. */}
                         {r.status === "pending" || r.status === "approved" ? (
                           <DecisionForm
                             action={reviewRewardAction}
@@ -324,7 +284,7 @@ export default async function AdminReferralsPage({ searchParams }: PageProps<"/a
       </div>
 
       <Card>
-        <CardHeader title="Recent payouts" />
+        <CardHeader title="Payouts before the wallet" />
         <CardBody>
           {payouts.length === 0 ? (
             <p className="text-muted text-sm">No payouts recorded yet.</p>
@@ -353,10 +313,7 @@ export default async function AdminReferralsPage({ searchParams }: PageProps<"/a
         <CardHeader title="Referral settings" />
         <CardBody className="space-y-4">
           <Alert tone="info">Changing the reward only affects rewards earned from now on.</Alert>
-          <ReferralSettingsForm
-            rewardAmount={Number(settings.referral_reward_amount)}
-            minPayout={Number(settings.referral_min_payout)}
-          />
+          <ReferralSettingsForm rewardAmount={Number(settings.referral_reward_amount)} />
         </CardBody>
       </Card>
     </section>

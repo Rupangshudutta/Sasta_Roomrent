@@ -7,6 +7,8 @@ import { BookingDetail } from "@/features/bookings/components/booking-detail";
 import { getPlatformSettings } from "@/features/catalog/queries";
 import { PaymentPanel } from "@/features/payments/components/payment-panel";
 import { getPaymentsForBooking } from "@/features/payments/queries";
+import { getWallet } from "@/features/wallet/queries";
+import { walletUseForToken } from "@/features/wallet/schema";
 import { paymentsAvailable } from "@/lib/payments/registry";
 import { getBookingById, getBookingContacts, getPartyNames } from "@/features/bookings/queries";
 
@@ -19,12 +21,20 @@ export default async function TenantBookingDetailPage({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const booking = await getBookingById(id);
   if (!booking) notFound();
-  const [names, contacts, payments, settings] = await Promise.all([
+  const [names, contacts, payments, settings, wallet] = await Promise.all([
     getPartyNames([booking.id]),
     getBookingContacts(booking.id),
     getPaymentsForBooking(booking.id),
     getPlatformSettings(),
+    getWallet(booking.tenant_id),
   ]);
+  const walletAvailable = walletUseForToken({
+    balance: Number(wallet.balance),
+    cap: Number(settings.wallet_seeker_spend_cap),
+    tokenAmount: Number(settings.booking_token_amount),
+    enabled: settings.wallet_enabled,
+    frozen: wallet.is_frozen,
+  });
 
   return (
     <section className="space-y-6">
@@ -56,6 +66,7 @@ export default async function TenantBookingDetailPage({
         payments={payments}
         paymentsEnabled={paymentsAvailable()}
         tokenAmount={Number(settings.booking_token_amount)}
+        walletAvailable={walletAvailable}
       />
     </section>
   );

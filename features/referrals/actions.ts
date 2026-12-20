@@ -16,7 +16,6 @@ import {
   leadDecisionSchema,
   leadSchema,
   partnerDecisionSchema,
-  recordPayoutSchema,
   referralSettingsSchema,
   rewardDecisionSchema,
 } from "./schema";
@@ -163,29 +162,6 @@ export async function updateLeadAction(
   );
 }
 
-/** Records a payout the admin has already sent by UPI or bank transfer. */
-export async function recordPayoutAction(
-  _prev: Result | undefined,
-  formData: FormData,
-): Promise<Result> {
-  const { user, error: authError } = await requireAdmin();
-  if (!user) return authError;
-  const parsed = recordPayoutSchema.safeParse(formDataToObject(formData));
-  if (!parsed.success) return fromZodError(parsed.error);
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("record_referral_payout", {
-    p_recipient_id: parsed.data.recipientId,
-    p_reference: parsed.data.reference,
-  });
-  if (error) {
-    const mapped = mapDatabaseError(error, "referrals.recordPayout");
-    return fail(mapped.code, mapped.message);
-  }
-  revalidatePath("/admin/referrals");
-  return ok(undefined, "Payout recorded. The person has been told.");
-}
-
 export async function saveReferralSettingsAction(
   _prev: Result | undefined,
   formData: FormData,
@@ -194,12 +170,12 @@ export async function saveReferralSettingsAction(
   if (!user) return authError;
   const parsed = referralSettingsSchema.safeParse(formDataToObject(formData));
   if (!parsed.success) return fromZodError(parsed.error);
-  const { rewardAmount, minPayout } = parsed.data;
+  const { rewardAmount } = parsed.data;
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("platform_settings")
-    .update({ referral_reward_amount: rewardAmount, referral_min_payout: minPayout })
+    .update({ referral_reward_amount: rewardAmount })
     .eq("id", 1)
     .select("id");
   if (error || !data?.length) {
@@ -213,7 +189,7 @@ export async function saveReferralSettingsAction(
       action: "referral.settings",
       entity: "platform_settings",
       entity_id: "1",
-      details: { reward_amount: rewardAmount, min_payout: minPayout },
+      details: { reward_amount: rewardAmount },
     });
   invalidateSharedCache(PUBLIC_DATA_TAG);
   revalidatePath("/admin/referrals");

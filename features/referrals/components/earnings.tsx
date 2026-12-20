@@ -1,4 +1,5 @@
 import { BadgeIndianRupee, CircleCheck, Hourglass, Users } from "lucide-react";
+import type { Route } from "next";
 
 import { Badge } from "@/components/ui/badge";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -14,14 +15,13 @@ const rewardTone = {
   paid: "success",
 } as const;
 
-export function ReferralTotalsGrid({
+export function ReferralTotalsGrid<T extends string>({
   totals,
-  minPayout,
+  walletHref,
 }: {
   totals: ReferralTotals;
-  minPayout: number;
+  walletHref: Route<T>;
 }) {
-  const remaining = Math.max(minPayout - totals.approved, 0);
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatTile label="Owners referred" value={totals.ownersReferred} Icon={Users} />
@@ -32,18 +32,15 @@ export function ReferralTotalsGrid({
         tone="warning"
       />
       <StatTile
-        label="Approved, not paid yet"
+        label="Added to your wallet"
         value={formatInr(totals.approved)}
         Icon={BadgeIndianRupee}
         tone="secondary"
-        hint={
-          remaining > 0
-            ? `${formatInr(remaining)} more to reach the ${formatInr(minPayout)} payout minimum`
-            : "Ready for the next payout"
-        }
+        hint="Open your wallet"
+        href={walletHref}
       />
       <StatTile
-        label="Paid to you"
+        label="Paid out before the wallet"
         value={formatInr(totals.paid)}
         Icon={CircleCheck}
         tone="success"

@@ -5,7 +5,6 @@ import { normalizeReferralCode, referralCodeSchema, registerSchema } from "@/fea
 import {
   leadSchema,
   partnerDecisionSchema,
-  recordPayoutSchema,
   referralLink,
   referralSettingsSchema,
   rewardDecisionSchema,
@@ -85,21 +84,10 @@ describe("admin decisions", () => {
       true,
     );
   });
-  it("accepts a UTR and refuses odd characters", () => {
-    expect(
-      recordPayoutSchema.safeParse({ recipientId: uuid, reference: "UTR 412345678901" }).success,
-    ).toBe(true);
-    expect(recordPayoutSchema.safeParse({ recipientId: uuid, reference: "<script>" }).success).toBe(
-      false,
-    );
-  });
   it("rounds settings to paise and refuses negatives", () => {
-    expect(referralSettingsSchema.parse({ rewardAmount: "50.005", minPayout: "500" })).toEqual({
+    expect(referralSettingsSchema.parse({ rewardAmount: "50.005" })).toEqual({
       rewardAmount: 50.01,
-      minPayout: 500,
     });
-    expect(referralSettingsSchema.safeParse({ rewardAmount: "-1", minPayout: "500" }).success).toBe(
-      false,
-    );
+    expect(referralSettingsSchema.safeParse({ rewardAmount: "-1" }).success).toBe(false);
   });
 });

@@ -95,7 +95,7 @@ const nameSchema = z
   .regex(/^[A-Za-z][A-Za-z\s.'-]*$/, "Use letters only")
   .transform(properCaseName);
 
-export const signupRoleSchema = z.enum(["tenant", "owner"]);
+export const signupRoleSchema = z.enum(["tenant", "owner", "partner"]);
 export type SignupRole = z.infer<typeof signupRoleSchema>;
 
 export const businessTypeOptions = [
@@ -111,6 +111,30 @@ export const experienceOptions = [
   { value: "3-5", label: "3-5 years" },
   { value: "5+", label: "5+ years" },
 ] as const;
+
+/**
+ * Referral codes look like SR-7K2QDA (0034). People type them by hand from a phone screen, so
+ * case, spaces and a missing "SR-" are forgiven. The alphabet has no 0/O or 1/I.
+ */
+export const REFERRAL_CODE_PATTERN = /^SR-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/;
+
+export function normalizeReferralCode(value: string): string {
+  const compact = value.toUpperCase().replace(/[\s-]/g, "");
+  const body = compact.startsWith("SR") && compact.length === 8 ? compact.slice(2) : compact;
+  return `SR-${body}`;
+}
+
+export const referralCodeSchema = z
+  .string()
+  .trim()
+  .max(20, "That is not a referral code")
+  .transform((v) => (v === "" ? "" : normalizeReferralCode(v)))
+  .pipe(
+    z.union([
+      z.literal(""),
+      z.string().regex(REFERRAL_CODE_PATTERN, "Referral codes look like SR-7K2QDA"),
+    ]),
+  );
 
 export const registerSchema = z
   .object({
@@ -128,6 +152,13 @@ export const registerSchema = z
       .optional()
       .or(z.literal("")),
     experience: z.enum(["0-1", "1-3", "3-5", "5+"]).optional().or(z.literal("")),
+    referralCode: referralCodeSchema.optional(),
+    workArea: z
+      .string()
+      .trim()
+      .max(120, "Keep it under 120 characters")
+      .optional()
+      .or(z.literal("")),
   })
   .refine((v) => v.password === v.confirmPassword, {
     path: ["confirmPassword"],

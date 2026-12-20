@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Notifications" };
 
 /** One notifications page for every role; the shell shows that role's navigation. */
 export default async function NotificationsPage() {
-  const user = await requireRole(["tenant", "owner", "admin"], "/notifications");
+  const user = await requireRole(["tenant", "owner", "partner", "admin"], "/notifications");
   const notifications = await getNotifications(50);
   return (
     <DashboardShell user={user}>

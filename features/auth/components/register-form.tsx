@@ -30,7 +30,14 @@ const emailInputProps = {
   spellCheck: false,
 } as const;
 
-export function RegisterForm({ initialRole }: { initialRole: SignupRole }) {
+export function RegisterForm({
+  initialRole,
+  initialReferralCode,
+}: {
+  initialRole: SignupRole;
+  /** From a share link (?ref=SR-XXXXXX). The person can still change or clear it. */
+  initialReferralCode: string;
+}) {
   const [role, setRole] = useState<SignupRole>(initialRole);
   const { state, pending, errors, formError, formProps } = useFormAction(registerAction, {
     schema: registerSchema,
@@ -139,6 +146,37 @@ export function RegisterForm({ initialRole }: { initialRole: SignupRole }) {
           </p>
         </div>
       ) : null}
+
+      {role === "partner" ? (
+        <div className="rounded-card-sm border-border bg-surface/60 space-y-4 border p-4">
+          <p className="text-sm font-semibold">Partner details</p>
+          <p className="text-muted text-xs">
+            Partners meet room owners, help them join Sasta Room and earn for every owner whose
+            first listing goes live. Our team approves partner accounts before you can add owner
+            leads.
+          </p>
+          <InputField
+            id="workArea"
+            label="Area you work in"
+            autoCapitalize="words"
+            placeholder="e.g. Madhapur, Hyderabad"
+            errors={errors?.workArea}
+          />
+        </div>
+      ) : null}
+
+      <InputField
+        id="referralCode"
+        label="Referral code (optional)"
+        defaultValue={initialReferralCode}
+        autoCapitalize="characters"
+        autoCorrect="off"
+        spellCheck={false}
+        autoComplete="off"
+        placeholder="SR-7K2QDA"
+        hint="Got a code from a friend or a Sasta Room partner? It can only be added now, at sign-up."
+        errors={errors?.referralCode}
+      />
 
       <PasswordField
         id="password"

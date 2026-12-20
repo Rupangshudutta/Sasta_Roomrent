@@ -18,6 +18,7 @@ const roleTabs = [
   { value: "all", label: "All" },
   { value: "tenant", label: "Tenants" },
   { value: "owner", label: "Owners" },
+  { value: "partner", label: "Partners" },
   { value: "admin", label: "Admins" },
 ] as const;
 const statusTabs = [
@@ -142,7 +143,13 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                   <td className="px-4 py-3">
                     <Badge
                       tone={
-                        u.role === "admin" ? "warning" : u.role === "owner" ? "info" : "neutral"
+                        u.role === "admin"
+                          ? "warning"
+                          : u.role === "owner"
+                            ? "info"
+                            : u.role === "partner"
+                              ? "success"
+                              : "neutral"
                       }
                     >
                       {u.role}

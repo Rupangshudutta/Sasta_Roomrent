@@ -22,6 +22,11 @@ const consequences = {
     "All listing photos are deleted and open requests are declined.",
     "Past bookings and payments stay in tenants' records, shown as “Deleted user”.",
   ],
+  partner: [
+    "Your name, phone number, email and payout details are removed.",
+    "Your owner leads are deleted and your referral code stops working.",
+    "Rewards not paid yet are cancelled. Payouts already made stay in our records.",
+  ],
 } as const;
 
 export function DeleteAccountForm({ role }: { role: keyof typeof consequences }) {

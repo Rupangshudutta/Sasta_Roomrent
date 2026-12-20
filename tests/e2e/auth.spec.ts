@@ -25,7 +25,7 @@ test.describe("auth pages", () => {
     await expect(page.getByRole("heading", { name: "Create Account" })).toBeVisible();
     await expect(page.getByLabel("Business / owner name")).toHaveCount(0);
 
-    await page.getByText("I'm a property owner").click();
+    await page.getByText("Property owner", { exact: true }).click();
     await expect(page.getByLabel("Business / owner name")).toBeVisible();
 
     await page.getByRole("button", { name: "Create account" }).click();
@@ -33,6 +33,20 @@ test.describe("auth pages", () => {
     await expect(page.getByText("You must accept the terms to continue")).toBeVisible();
     // Focus moves to the first problem so phone users are not left at the top of the page.
     await expect(page.getByLabel("First name")).toBeFocused();
+  });
+
+  test("register page has the listing partner tab and fills the code from a share link", async ({
+    page,
+  }) => {
+    await page.goto("/register?role=partner&ref=sr-7k2qda");
+    await expect(page.getByLabel("Area you work in")).toBeVisible();
+    await expect(page.getByLabel("Business / owner name")).toHaveCount(0);
+    await expect(page.getByLabel("Referral code (optional)")).toHaveValue("SR-7K2QDA");
+
+    await page.getByText("Looking for a room", { exact: true }).click();
+    await expect(page.getByLabel("Area you work in")).toHaveCount(0);
+    // The code field is there for every kind of account.
+    await expect(page.getByLabel("Referral code (optional)")).toHaveValue("SR-7K2QDA");
   });
 
   test("register keeps correct values after a validation error", async ({ page }) => {

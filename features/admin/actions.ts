@@ -188,7 +188,7 @@ export async function setUserActiveAction(
 
 export async function setUserRoleAction(
   userId: string,
-  role: "tenant" | "owner",
+  role: "tenant" | "owner" | "partner",
 ): Promise<ActionResult<undefined>> {
   const { user, error: authError } = await requireAdmin();
   if (!user) return authError;

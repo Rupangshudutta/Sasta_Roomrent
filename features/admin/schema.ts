@@ -22,7 +22,9 @@ export const userActiveSchema = z.object({
 
 export const userRoleSchema = z.object({
   userId: z.uuid(),
-  role: z.enum(["tenant", "owner"], { message: "Only tenant or owner can be assigned here" }),
+  role: z.enum(["tenant", "owner", "partner"], {
+    message: "Only tenant, owner or partner can be assigned here",
+  }),
 });
 
 export const listingQueueFilterSchema = z.object({
@@ -32,7 +34,7 @@ export const listingQueueFilterSchema = z.object({
 });
 
 export const userFilterSchema = z.object({
-  role: z.enum(["tenant", "owner", "admin", "all"]).catch("all"),
+  role: z.enum(["tenant", "owner", "partner", "admin", "all"]).catch("all"),
   status: z.enum(["active", "blocked", "all"]).catch("all"),
   q: z.string().trim().max(100).catch(""),
   page: z.coerce.number().int().min(1).catch(1),

@@ -28,8 +28,12 @@ export default async function TenantBookingDetailPage({
     getPlatformSettings(),
     getWallet(booking.tenant_id),
   ]);
+  // An open order of this booking that holds wallet money gives it back if paid again.
+  const heldHere = payments
+    .filter((p) => p.status === "created" && p.wallet_state === "held")
+    .reduce((sum, p) => sum + Number(p.wallet_amount), 0);
   const walletAvailable = walletUseForToken({
-    balance: Number(wallet.balance),
+    balance: Number(wallet.balance) + heldHere,
     cap: Number(settings.wallet_seeker_spend_cap),
     tokenAmount: Number(settings.booking_token_amount),
     enabled: settings.wallet_enabled,

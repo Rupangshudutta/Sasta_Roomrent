@@ -114,26 +114,6 @@ export async function createBookingTokenOrderAction(input: {
     return fail("forbidden", "No booking token is required for this platform.");
   const admin = createAdminClient();
 
-  // Wallet part (issue #46): the database checks the cap, the balance and the sum again when
-  // the payment row is written, under a lock on the wallet.
-  let walletAmount = 0;
-  if (useWallet) {
-    const { data: wallet, error: walletError } = await admin
-      .from("wallets")
-      .select("balance, is_frozen")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (walletError) return fail("upstream", "Could not read your wallet. Please try again.");
-    walletAmount = walletUseForToken({
-      balance: Number(wallet?.balance ?? 0),
-      cap: Number(settings.wallet_seeker_spend_cap),
-      tokenAmount,
-      enabled: settings.wallet_enabled,
-      frozen: wallet?.is_frozen ?? false,
-    });
-  }
-  const amount = Math.round((tokenAmount - walletAmount) * 100) / 100;
-
   let gateway: GatewayId;
   try {
     gateway = await getActiveGatewayId();
@@ -154,7 +134,7 @@ export async function createBookingTokenOrderAction(input: {
   const { data: existing, error: readError } = await admin
     .from("payments")
     .select(
-      "id, booking_id, purpose, gateway, gateway_order_id, gateway_payment_id, status, checkout, amount, wallet_amount",
+      "id, booking_id, purpose, gateway, gateway_order_id, gateway_payment_id, status, checkout, amount, wallet_amount, wallet_state",
     )
     .eq("booking_id", bookingId)
     .eq("purpose", "booking_token")
@@ -164,10 +144,32 @@ export async function createBookingTokenOrderAction(input: {
   if (existing?.some((p) => p.status === "paid"))
     return fail("conflict", "The booking token for this request is already paid.");
 
+  // Wallet part (issue #46). Money held by this booking's own open order counts as available:
+  // that order is reused, or retired (which gives it back) before the new one is written. The
+  // database checks the cap, the balance and the sum again, under a lock on the wallet.
+  const open = existing?.find((p) => p.status === "created");
+  let walletAmount = 0;
+  if (useWallet) {
+    const { data: wallet, error: walletError } = await admin
+      .from("wallets")
+      .select("balance, is_frozen")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (walletError) return fail("upstream", "Could not read your wallet. Please try again.");
+    const heldHere = open?.wallet_state === "held" ? Number(open.wallet_amount) : 0;
+    walletAmount = walletUseForToken({
+      balance: Number(wallet?.balance ?? 0) + heldHere,
+      cap: Number(settings.wallet_seeker_spend_cap),
+      tokenAmount,
+      enabled: settings.wallet_enabled,
+      frozen: wallet?.is_frozen ?? false,
+    });
+  }
+  const amount = Math.round((tokenAmount - walletAmount) * 100) / 100;
+
   // One open order per booking (payments_one_open_order_idx), so a second tab or a double
   // click reuses it instead of opening a second chargeable order. Check it with its gateway
   // first: it may have been paid a moment ago.
-  const open = existing?.find((p) => p.status === "created");
   if (open) {
     let outcome;
     try {

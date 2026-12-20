@@ -77,8 +77,9 @@ insert into public.contact_messages (name, email, message) values
 delete from public.contact_messages where name = 'Old Visitor';
 SQL
 
-echo "▶ new project: empty"
+echo "▶ new project: migrations already applied, no accounts (as Mumbai was)"
 base sasta_move_new
+migrate "$NEW_URL"
 export OLD_DB_URL="$OLD_URL" NEW_DB_URL="$NEW_URL" LOG_DIR="$WORK/logs"
 export MIGRATE_CMD="bash '$ROOT/scripts/db/region-move-test.sh' --migrate-only '$NEW_URL'"
 

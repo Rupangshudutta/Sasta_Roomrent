@@ -15,9 +15,10 @@
 #   verify           row count and checksum per table, sequence values and migration history,
 #                    old against new. Exit 1 on any difference.
 #
-# The new project must be empty, or hold only an earlier copy: with REPLACE_NEW_DATA=yes `copy`
-# replaces the data, but refuses when the new project has rows the old one lacks (an account or a
-# row created after the switch), because those would be lost.
+# The new project must have no accounts and no user rows (its migrations may already have run), or
+# hold only an earlier copy: with REPLACE_NEW_DATA=yes `copy` replaces the data, but refuses when
+# the new project has rows the old one lacks (an account or a row created after the switch),
+# because those would be lost.
 #
 # Output is limited to table names and counts. Errors from psql and pg_dump are redacted before
 # they are printed (full text stays in <dir>/logs), because a COPY error quotes the row, and the
@@ -111,17 +112,33 @@ cmd_backup() {
   echo "  full.dump $(du -h "$dir/full.dump" | cut -f1), data.sql $(du -h "$dir/data.sql" | cut -f1)"
 }
 
-# Refuses to replace data in the new project that the old one does not have.
+# public tables whose rows belong to a user: every table with a foreign key path to auth.users.
+# Reference tables that migrations fill (cities, amenities, settings) are not among them.
+USER_TABLES_SQL="
+  with recursive linked(oid) as (
+    select 'auth.users'::regclass::oid
+    union
+    select c.conrelid from pg_constraint c join linked l on c.confrelid = l.oid
+     where c.contype = 'f')
+  select n.nspname || '.' || r.relname
+    from linked l join pg_class r on r.oid = l.oid join pg_namespace n on n.oid = r.relnamespace
+   where n.nspname = 'public' and r.relkind in ('r', 'p')
+   order by 1"
+
+# Refuses to replace data in the new project that the old one does not have. A project with
+# migrations but no accounts and no user rows (only reference data) counts as empty.
 guard_new_project() {
-  local public_tables users
-  public_tables="$(q "$NEW_DB_URL" "select count(*) from pg_tables where schemaname = 'public'")"
+  local users user_rows=0 table
   users="$(q "$NEW_DB_URL" "select count(*) from auth.users")"
-  if [[ "$public_tables" == 0 && "$users" == 0 ]]; then
-    echo "  new project is empty"
+  while read -r table; do
+    [[ -n "$table" ]] && user_rows=$((user_rows + $(q "$NEW_DB_URL" "select count(*) from $table")))
+  done < <(q "$NEW_DB_URL" "$USER_TABLES_SQL")
+  if [[ "$users" == 0 && "$user_rows" == 0 ]]; then
+    echo "  new project has no accounts and no user data (only what migrations create)"
     return 0
   fi
   if [[ "${REPLACE_NEW_DATA:-}" != "yes" ]]; then
-    echo "::error::The new project already has $public_tables public tables and $users users. Rerun with replace_new_data only if they are an earlier copy from this workflow."
+    echo "::error::The new project already has $users accounts and $user_rows user rows. Rerun with replace_new_data only if they are an earlier copy from this workflow."
     return 1
   fi
   local only_new
@@ -131,21 +148,18 @@ guard_new_project() {
     echo "::error::$only_new accounts exist only in the new project (signed up after the switch?). Not replacing its data."
     return 1
   fi
-  # Any table whose newest created_at is later in the new project got writes there.
-  local table newer=()
+  # A user table whose newest created_at is later in the new project got writes there.
+  local newer=() with_created
+  with_created="$(q "$OLD_DB_URL" "select table_schema || '.' || table_name from information_schema.columns
+                                   where column_name = 'created_at' and table_schema = 'public' order by 1")"
   while read -r table; do
     [[ -z "$table" ]] && continue
+    grep -qx "$table" <<<"$with_created" || continue
     local sql="select coalesce(extract(epoch from max(created_at)), 0) from $table"
     if awk -v a="$(q "$NEW_DB_URL" "$sql")" -v b="$(q "$OLD_DB_URL" "$sql")" 'BEGIN { exit !(a > b) }'; then
       newer+=("$table")
     fi
-  done < <(q "$NEW_DB_URL" "
-    select table_schema || '.' || table_name from information_schema.columns
-     where column_name = 'created_at' and table_schema = 'public'
-       and (table_schema || '.' || table_name) in ($(q "$OLD_DB_URL" "
-         select string_agg(quote_literal(table_schema || '.' || table_name), ',')
-           from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'"))
-     order by 1")
+  done < <(q "$NEW_DB_URL" "$USER_TABLES_SQL")
   if ((${#newer[@]} > 0)); then
     echo "::error::The new project has rows newer than the old one in: ${newer[*]}. Not replacing its data."
     return 1

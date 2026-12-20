@@ -69,8 +69,6 @@ jobs:
       OLD_SUPABASE_SECRET_KEY: ${{ secrets.OLD_SUPABASE_SECRET_KEY }}
       NEW_SUPABASE_SECRET_KEY: ${{ secrets.NEW_SUPABASE_SECRET_KEY }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-      BACKUP_DIR: ${{ runner.temp }}/supabase-backup
-      LOG_DIR: ${{ runner.temp }}/supabase-backup/logs
     steps:
       - name: Check the inputs and secrets
         env:
@@ -94,7 +92,10 @@ jobs:
           fi
           echo "OLD_SUPABASE_URL=https://$OLD_REF.supabase.co" >> "$GITHUB_ENV"
           echo "NEW_SUPABASE_URL=https://$NEW_REF.supabase.co" >> "$GITHUB_ENV"
-          mkdir -p "$LOG_DIR"
+          # The runner context is not available in job-level env, so the paths are set here.
+          echo "BACKUP_DIR=$RUNNER_TEMP/supabase-backup" >> "$GITHUB_ENV"
+          echo "LOG_DIR=$RUNNER_TEMP/supabase-backup/logs" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/supabase-backup/logs"
 
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

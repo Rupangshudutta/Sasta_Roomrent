@@ -19,7 +19,14 @@ export type ContactMessageRow = Database["public"]["Tables"]["contact_messages"]
 export type AuditLogRow = Database["public"]["Tables"]["audit_log"]["Row"];
 
 export type AdminOverview = {
-  users: { total: number; tenants: number; owners: number; admins: number; blocked: number };
+  users: {
+    total: number;
+    tenants: number;
+    owners: number;
+    partners: number;
+    admins: number;
+    blocked: number;
+  };
   listings: Record<Database["public"]["Enums"]["listing_status"], number> & { total: number };
   bookings: Record<Database["public"]["Enums"]["booking_status"], number> & { total: number };
   unreadMessages: number;
@@ -55,12 +62,14 @@ const moderationSelect = `
   photos:property_photos ( storage_path, is_primary, sort_order )
 ` as const;
 
+/**
+ * Counts are grouped in Postgres (`admin_overview_counts()`, issue #44). Loading the rows and
+ * counting here would stop at the Data API's 1,000-row cap and under-count silently.
+ */
 export const getAdminOverview = cache(async (): Promise<AdminOverview> => {
   const supabase = await createClient();
-  const [profiles, properties, bookings, messages, queue, recentUsers] = await Promise.all([
-    supabase.from("profiles").select("role, is_active"),
-    supabase.from("properties").select("status"),
-    supabase.from("bookings").select("status"),
+  const [counts, messages, queue, recentUsers] = await Promise.all([
+    supabase.rpc("admin_overview_counts"),
     supabase
       .from("contact_messages")
       .select("id", { count: "exact", head: true })
@@ -77,20 +86,17 @@ export const getAdminOverview = cache(async (): Promise<AdminOverview> => {
       .order("created_at", { ascending: false })
       .limit(5),
   ]);
+  if (counts.error)
+    console.error("admin.getAdminOverview counts failed", { code: counts.error.code });
 
-  const users = { total: 0, tenants: 0, owners: 0, admins: 0, blocked: 0 };
-  for (const p of profiles.data ?? []) {
-    users.total += 1;
-    if (p.role === "tenant") users.tenants += 1;
-    if (p.role === "owner") users.owners += 1;
-    if (p.role === "admin") users.admins += 1;
-    if (!p.is_active) users.blocked += 1;
-  }
+  const users = { total: 0, tenants: 0, owners: 0, partners: 0, admins: 0, blocked: 0 };
+  const roleKey = {
+    tenant: "tenants",
+    owner: "owners",
+    partner: "partners",
+    admin: "admins",
+  } as const;
   const listings = { draft: 0, pending: 0, approved: 0, rejected: 0, inactive: 0, total: 0 };
-  for (const p of properties.data ?? []) {
-    listings[p.status] += 1;
-    listings.total += 1;
-  }
   const bookingCounts = {
     pending: 0,
     accepted: 0,
@@ -100,9 +106,20 @@ export const getAdminOverview = cache(async (): Promise<AdminOverview> => {
     completed: 0,
     total: 0,
   };
-  for (const b of bookings.data ?? []) {
-    bookingCounts[b.status] += 1;
-    bookingCounts.total += 1;
+  for (const { metric, bucket, n } of counts.data ?? []) {
+    const value = Number(n);
+    if (metric === "user_role") {
+      users.total += value;
+      if (bucket in roleKey) users[roleKey[bucket as keyof typeof roleKey]] += value;
+    } else if (metric === "user_blocked") {
+      users.blocked += value;
+    } else if (metric === "listing_status" && bucket !== "total" && bucket in listings) {
+      listings[bucket as keyof typeof listings] += value;
+      listings.total += value;
+    } else if (metric === "booking_status" && bucket !== "total" && bucket in bookingCounts) {
+      bookingCounts[bucket as keyof typeof bookingCounts] += value;
+      bookingCounts.total += value;
+    }
   }
 
   return {

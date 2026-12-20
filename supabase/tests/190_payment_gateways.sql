@@ -44,7 +44,8 @@ select tests.logout();
 -- the server writes them, only for owners, and the method decides which fields are allowed
 insert into public.owner_payout_accounts (owner_id, method, account_holder_name, bank_account_ciphertext, bank_account_last4, bank_ifsc)
 values (:'o_id', 'bank_account', 'Gw Owner', 'v1:aXYxMjM0NTY3ODkw:Y2lwaGVydGV4dA==', '6789', 'HDFC0001234');
-select tests.expect_error(format($q$insert into public.owner_payout_accounts (owner_id, method, account_holder_name, upi_vpa) values (%L, 'upi', 'Gw Tenant', 'gwtenant@okaxis')$q$, :'t_id'), '42501', 'payout row for a tenant');
+-- 0034: referral rewards can go to any account, so only admin accounts are refused now.
+select tests.expect_error(format($q$insert into public.owner_payout_accounts (owner_id, method, account_holder_name, upi_vpa) values (%L, 'upi', 'Gw Admin', 'gwadmin@okaxis')$q$, :'adm_id'), '42501', 'payout row for an admin');
 select tests.expect_error(format($q$insert into public.owner_payout_accounts (owner_id, method, account_holder_name, upi_vpa, bank_ifsc) values (%L, 'upi', 'Other Owner', 'other@okaxis', 'HDFC0001234')$q$, :'o2_id'), '23514', 'upi row with bank fields');
 select tests.expect_error(format($q$insert into public.owner_payout_accounts (owner_id, method, account_holder_name, bank_account_ciphertext, bank_account_last4, bank_ifsc) values (%L, 'bank_account', 'Other Owner', 'plain 1234567890', '7890', 'HDFC0001234')$q$, :'o2_id'), '23514', 'unencrypted account number');
 select tests.expect_error(format($q$insert into public.owner_payout_accounts (owner_id, method, account_holder_name, upi_vpa) values (%L, 'upi', 'Other Owner', 'not-a-vpa')$q$, :'o2_id'), '23514', 'malformed UPI ID');

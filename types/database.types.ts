@@ -207,6 +207,31 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"partner_profiles": {
+                  Row: {
+                    "created_at": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["partner_status"],"updated_at": string,"user_id": string,"work_area": string | null
+                  }
+                  Insert: {
+                    "created_at"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"updated_at"?: string,"user_id": string,"work_area"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["partner_status"],"updated_at"?: string,"user_id"?: string,"work_area"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_profiles_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_profiles_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"payment_events": {
                   Row: {
                     "created_at": string,"event_id": string,"event_type": string,"gateway": Database["public"]['Enums']["payment_gateway"],"gateway_order_id": string | null,"gateway_payment_id": string | null,"id": number,"outcome": string | null,"payload": NonNullable<Json>
@@ -253,29 +278,35 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "auto_approve_listings": boolean,"booking_token_amount": number,"commission_rate": number,"id": number,"max_photos_per_listing": number,"office_address": string,"payment_gateway": Database["public"]['Enums']["payment_gateway"],"platform_name": string,"support_email": string,"support_phone": string,"updated_at": string,"whatsapp_number": string,"working_hours": string
+                    "auto_approve_listings": boolean,"booking_token_amount": number,"commission_rate": number,"id": number,"max_photos_per_listing": number,"office_address": string,"payment_gateway": Database["public"]['Enums']["payment_gateway"],"platform_name": string,"referral_min_payout": number,"referral_reward_amount": number,"support_email": string,"support_phone": string,"updated_at": string,"whatsapp_number": string,"working_hours": string
                   }
                   Insert: {
-                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"whatsapp_number"?: string,"working_hours"?: string
+                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"referral_min_payout"?: number,"referral_reward_amount"?: number,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"whatsapp_number"?: string,"working_hours"?: string
                   }
                   Update: {
-                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"whatsapp_number"?: string,"working_hours"?: string
+                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"referral_min_payout"?: number,"referral_reward_amount"?: number,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"whatsapp_number"?: string,"working_hours"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string,"deleted_at": string | null,"email": string | null,"first_name": string,"id": string,"is_active": boolean,"last_name": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                    "avatar_url": string | null,"created_at": string,"deleted_at": string | null,"email": string | null,"first_name": string,"id": string,"is_active": boolean,"last_name": string,"phone": string | null,"referral_code": string | null,"referred_at": string | null,"referred_by": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string
                   }
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"first_name": string,"id": string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"first_name": string,"id": string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"referral_code"?: string | null,"referred_at"?: string | null,"referred_by"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"first_name"?: string,"id"?: string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "avatar_url"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"email"?: string | null,"first_name"?: string,"id"?: string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"referral_code"?: string | null,"referred_at"?: string | null,"referred_by"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "profiles_referred_by_fkey"
+      columns: ["referred_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"properties": {
                   Row: {
@@ -371,6 +402,105 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"referral_leads": {
+                  Row: {
+                    "admin_note": string | null,"area": string | null,"created_at": string,"id": string,"matched_owner_id": string | null,"notes": string | null,"owner_name": string,"owner_phone": string,"partner_id": string,"status": Database["public"]['Enums']["referral_lead_status"],"updated_at": string
+                  }
+                  Insert: {
+                    "admin_note"?: string | null,"area"?: string | null,"created_at"?: string,"id"?: string,"matched_owner_id"?: string | null,"notes"?: string | null,"owner_name": string,"owner_phone": string,"partner_id": string,"status"?: Database["public"]['Enums']["referral_lead_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "admin_note"?: string | null,"area"?: string | null,"created_at"?: string,"id"?: string,"matched_owner_id"?: string | null,"notes"?: string | null,"owner_name"?: string,"owner_phone"?: string,"partner_id"?: string,"status"?: Database["public"]['Enums']["referral_lead_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "referral_leads_matched_owner_id_fkey"
+      columns: ["matched_owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_leads_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"referral_payouts": {
+                  Row: {
+                    "amount": number,"destination": string,"id": string,"method": Database["public"]['Enums']["payout_method"],"paid_at": string,"paid_by": string | null,"recipient_id": string,"reference": string,"reward_count": number
+                  }
+                  Insert: {
+                    "amount": number,"destination": string,"id"?: string,"method": Database["public"]['Enums']["payout_method"],"paid_at"?: string,"paid_by"?: string | null,"recipient_id": string,"reference": string,"reward_count": number
+                  }
+                  Update: {
+                    "amount"?: number,"destination"?: string,"id"?: string,"method"?: Database["public"]['Enums']["payout_method"],"paid_at"?: string,"paid_by"?: string | null,"recipient_id"?: string,"reference"?: string,"reward_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "referral_payouts_paid_by_fkey"
+      columns: ["paid_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_payouts_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"referral_rewards": {
+                  Row: {
+                    "amount": number,"created_at": string,"id": string,"lead_id": string | null,"payout_id": string | null,"property_id": string | null,"referred_owner_id": string,"referrer_id": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"source": Database["public"]['Enums']["referral_source"],"status": Database["public"]['Enums']["referral_reward_status"],"updated_at": string
+                  }
+                  Insert: {
+                    "amount": number,"created_at"?: string,"id"?: string,"lead_id"?: string | null,"payout_id"?: string | null,"property_id"?: string | null,"referred_owner_id": string,"referrer_id": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source": Database["public"]['Enums']["referral_source"],"status"?: Database["public"]['Enums']["referral_reward_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"id"?: string,"lead_id"?: string | null,"payout_id"?: string | null,"property_id"?: string | null,"referred_owner_id"?: string,"referrer_id"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"source"?: Database["public"]['Enums']["referral_source"],"status"?: Database["public"]['Enums']["referral_reward_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "referral_rewards_lead_id_fkey"
+      columns: ["lead_id"]
+isOneToOne: false
+      referencedRelation: "referral_leads"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_rewards_payout_id_fkey"
+      columns: ["payout_id"]
+isOneToOne: false
+      referencedRelation: "referral_payouts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_rewards_property_id_fkey"
+      columns: ["property_id"]
+isOneToOne: false
+      referencedRelation: "properties"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_rewards_referred_owner_id_fkey"
+      columns: ["referred_owner_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_rewards_referrer_id_fkey"
+      columns: ["referrer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_rewards_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"reviews": {
                   Row: {
                     "booking_id": string,"comment": string | null,"created_at": string,"hidden_reason": string | null,"id": string,"is_visible": boolean,"property_id": string,"rating": number,"tenant_id": string,"title": string | null,"updated_at": string
@@ -461,7 +591,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "approve_listing":
+            "admin_referral_balances":
+{ Args: { "p_limit"?: number,"p_offset"?: number }; Returns: {
+              "approved_amount": number,"approved_count": number,"first_name": string,"has_payout_details": boolean,"last_name": string,"phone": string,"recipient_id": string,"role": Database["public"]['Enums']["user_role"]
+            }[]
+                           },
+"approve_listing":
 { Args: { "p_property_id": string }; Returns: {
               "address_line1": string,
 "address_line2": string | null,
@@ -547,6 +682,11 @@ isOneToOne: false
 "mark_contact_message":
 { Args: { "p_id": number,"p_read": boolean }; Returns: undefined
                            },
+"my_referral_totals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "approved_amount": number,"owners_referred": number,"paid_amount": number,"pending_amount": number
+            }[]
+                           },
 "notify_user":
 { Args: { "p_body"?: string,"p_href"?: string,"p_title": string,"p_type": Database["public"]['Enums']["notification_type"],"p_user_id": string }; Returns: undefined
                            },
@@ -555,6 +695,12 @@ isOneToOne: false
                            },
 "purge_rate_limits":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"record_referral_payout":
+{ Args: { "p_recipient_id": string,"p_reference": string }; Returns: string
+                           },
+"referral_code_exists":
+{ Args: { "p_code": string }; Returns: boolean
                            },
 "reject_listing":
 { Args: { "p_property_id": string,"p_reason": string }; Returns: {
@@ -617,6 +763,12 @@ isOneToOne: false
 "request_city":
 { Args: { "p_name": string,"p_state": string }; Returns: number
                            },
+"review_partner":
+{ Args: { "p_note"?: string,"p_status": Database["public"]['Enums']["partner_status"],"p_user_id": string }; Returns: undefined
+                           },
+"review_referral_reward":
+{ Args: { "p_approve": boolean,"p_note"?: string,"p_reward_id": string }; Returns: undefined
+                           },
 "search_listing_cards":
 { Args: { "p_amenities"?: (string)[],"p_city"?: string,"p_furnishing"?: (Database["public"]['Enums']["furnishing"])[],"p_gender"?: Database["public"]['Enums']["gender_preference"],"p_limit"?: number,"p_max_rent"?: number,"p_min_rating"?: number,"p_min_rent"?: number,"p_offset"?: number,"p_q"?: string,"p_sort"?: string,"p_types"?: (Database["public"]['Enums']["property_type"])[] }; Returns: Json
                            },
@@ -637,12 +789,15 @@ isOneToOne: false
 "set_user_role":
 { Args: { "p_role": Database["public"]['Enums']["user_role"],"p_user_id": string }; Returns: undefined
                            },
+"update_referral_lead":
+{ Args: { "p_lead_id": string,"p_note"?: string,"p_status": Database["public"]['Enums']["referral_lead_status"] }; Returns: undefined
+                           },
 "write_audit":
 { Args: { "p_action": string,"p_details"?: Json,"p_entity": string,"p_entity_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "booking_status": "pending"|"accepted"|"rejected"|"cancelled"|"active"|"completed","business_type": "individual"|"company"|"agency"|"broker","contact_interest": "pg"|"shared"|"single"|"flat"|"owner"|"other","furnishing": "furnished"|"semi_furnished"|"unfurnished","gender_preference": "any"|"male"|"female","listing_status": "draft"|"pending"|"approved"|"rejected"|"inactive","notification_type": "listing_approved"|"listing_rejected"|"booking_requested"|"booking_accepted"|"booking_rejected"|"booking_cancelled"|"booking_activated"|"booking_completed"|"review_received"|"system","payment_gateway": "razorpay"|"paysharp"|"cashfree"|"zoho","payment_purpose": "booking_token"|"security_deposit"|"rent","payment_status": "created"|"paid"|"failed"|"refunded","payout_method": "bank_account"|"upi","payout_verification_status": "unverified"|"verified"|"failed","property_type": "pg"|"shared_room"|"single_room"|"flat"|"hostel","user_role": "tenant"|"owner"|"admin","verification_status": "pending"|"verified"|"rejected"
+            "booking_status": "pending"|"accepted"|"rejected"|"cancelled"|"active"|"completed","business_type": "individual"|"company"|"agency"|"broker","contact_interest": "pg"|"shared"|"single"|"flat"|"owner"|"other","furnishing": "furnished"|"semi_furnished"|"unfurnished","gender_preference": "any"|"male"|"female","listing_status": "draft"|"pending"|"approved"|"rejected"|"inactive","notification_type": "listing_approved"|"listing_rejected"|"booking_requested"|"booking_accepted"|"booking_rejected"|"booking_cancelled"|"booking_activated"|"booking_completed"|"review_received"|"system","partner_status": "pending"|"approved"|"rejected"|"suspended","payment_gateway": "razorpay"|"paysharp"|"cashfree"|"zoho","payment_purpose": "booking_token"|"security_deposit"|"rent","payment_status": "created"|"paid"|"failed"|"refunded","payout_method": "bank_account"|"upi","payout_verification_status": "unverified"|"verified"|"failed","property_type": "pg"|"shared_room"|"single_room"|"flat"|"hostel","referral_lead_status": "submitted"|"contacted"|"joined"|"rejected","referral_reward_status": "pending"|"approved"|"rejected"|"paid","referral_source": "code"|"lead","user_role": "tenant"|"owner"|"admin"|"partner","verification_status": "pending"|"verified"|"rejected"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -758,7 +913,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "booking_status": ["pending", "accepted", "rejected", "cancelled", "active", "completed"],"business_type": ["individual", "company", "agency", "broker"],"contact_interest": ["pg", "shared", "single", "flat", "owner", "other"],"furnishing": ["furnished", "semi_furnished", "unfurnished"],"gender_preference": ["any", "male", "female"],"listing_status": ["draft", "pending", "approved", "rejected", "inactive"],"notification_type": ["listing_approved", "listing_rejected", "booking_requested", "booking_accepted", "booking_rejected", "booking_cancelled", "booking_activated", "booking_completed", "review_received", "system"],"payment_gateway": ["razorpay", "paysharp", "cashfree", "zoho"],"payment_purpose": ["booking_token", "security_deposit", "rent"],"payment_status": ["created", "paid", "failed", "refunded"],"payout_method": ["bank_account", "upi"],"payout_verification_status": ["unverified", "verified", "failed"],"property_type": ["pg", "shared_room", "single_room", "flat", "hostel"],"user_role": ["tenant", "owner", "admin"],"verification_status": ["pending", "verified", "rejected"]
+            "booking_status": ["pending", "accepted", "rejected", "cancelled", "active", "completed"],"business_type": ["individual", "company", "agency", "broker"],"contact_interest": ["pg", "shared", "single", "flat", "owner", "other"],"furnishing": ["furnished", "semi_furnished", "unfurnished"],"gender_preference": ["any", "male", "female"],"listing_status": ["draft", "pending", "approved", "rejected", "inactive"],"notification_type": ["listing_approved", "listing_rejected", "booking_requested", "booking_accepted", "booking_rejected", "booking_cancelled", "booking_activated", "booking_completed", "review_received", "system"],"partner_status": ["pending", "approved", "rejected", "suspended"],"payment_gateway": ["razorpay", "paysharp", "cashfree", "zoho"],"payment_purpose": ["booking_token", "security_deposit", "rent"],"payment_status": ["created", "paid", "failed", "refunded"],"payout_method": ["bank_account", "upi"],"payout_verification_status": ["unverified", "verified", "failed"],"property_type": ["pg", "shared_room", "single_room", "flat", "hostel"],"referral_lead_status": ["submitted", "contacted", "joined", "rejected"],"referral_reward_status": ["pending", "approved", "rejected", "paid"],"referral_source": ["code", "lead"],"user_role": ["tenant", "owner", "admin", "partner"],"verification_status": ["pending", "verified", "rejected"]
           }
         }
 } as const

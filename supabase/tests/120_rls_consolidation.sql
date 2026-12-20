@@ -31,8 +31,9 @@ select tests.assert((
   select array_agg(p.proname::text order by p.proname)
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
-) = array['approve_listing', 'get_booking_contacts', 'mark_contact_message', 'reject_listing', 'request_city',
-          'set_listing_featured', 'set_review_visibility', 'set_user_active', 'set_user_role'],
+) = array['admin_referral_balances', 'approve_listing', 'get_booking_contacts', 'mark_contact_message',
+          'record_referral_payout', 'reject_listing', 'request_city', 'review_partner', 'review_referral_reward',
+          'set_listing_featured', 'set_review_visibility', 'set_user_active', 'set_user_role', 'update_referral_lead'],
   'signed-in users can execute only the audited SECURITY DEFINER RPCs');
 select tests.assert(not has_function_privilege('authenticated', 'public.consume_rate_limit(text, integer, integer)', 'execute')
                 and not has_function_privilege('anon', 'public.increment_property_view(uuid)', 'execute')

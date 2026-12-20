@@ -1,0 +1,193 @@
+name: Supabase region move
+
+# Backs up the old (Tokyo) Supabase project and copies it into the new (Mumbai) one
+# (issue #48, docs/supabase-region-move.md). Manual only: Actions -> Supabase region move ->
+# Run workflow. It never writes to the old project, and it does not switch the live site.
+#
+#   check   reads both projects: Postgres versions, tables, users, migrations. No writes.
+#   backup  dumps the old project's database and Storage objects into one encrypted artifact.
+#   copy    backup, then migrations + every public and auth row into the new project (refused
+#           when it already has data, unless replace_new_data), then the photos, then verify.
+#   verify  every table (rows + checksum), sequences, migration history and every Storage
+#           object (SHA-256), old against new.
+#
+# This repository is public: anyone can read its logs and download its artifacts. So the backup
+# is encrypted with BACKUP_PASSPHRASE, and the scripts print table names and counts only.
+#
+# Secrets (environment production-db):
+#   SUPABASE_DB_PASSWORD (old project; or OLD_SUPABASE_DB_PASSWORD once that one is switched),
+#   NEW_SUPABASE_DB_PASSWORD, OLD_SUPABASE_SECRET_KEY, NEW_SUPABASE_SECRET_KEY, BACKUP_PASSPHRASE.
+# Optional variables: NEW_SUPABASE_DB_POOLER_HOST (Mumbai -> Connect -> Session pooler),
+#   MOVE_OLD_PROJECT_REF, MOVE_NEW_PROJECT_REF.
+# To decrypt a downloaded backup:
+#   gpg --decrypt supabase-backup.tar.gz.gpg | tar -xz
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check, backup, copy or verify"
+        type: choice
+        options: [check, backup, copy, verify]
+        default: check
+      confirm:
+        description: "For copy: type the new project's ref (tvpumxjbruwoimjsnlas)"
+        type: string
+        default: ""
+      replace_new_data:
+        description: "For copy: replace an earlier copy in the new project (refused if it has rows the old one lacks)"
+        type: boolean
+        default: false
+      include_photos:
+        description: "Put the Storage objects in the backup too"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  # Shared with Database migrate, so migrations never run during a copy.
+  group: db-migrate
+  cancel-in-progress: false
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: production-db
+    env:
+      MODE: ${{ inputs.mode }}
+      OLD_REF: ${{ vars.MOVE_OLD_PROJECT_REF || 'zwnfcvpqxdnvdqrdihed' }}
+      NEW_REF: ${{ vars.MOVE_NEW_PROJECT_REF || 'tvpumxjbruwoimjsnlas' }}
+      OLD_REGION: ap-northeast-1
+      NEW_REGION: ap-south-1
+      OLD_POOLER_HOST: ${{ vars.SUPABASE_DB_POOLER_HOST }}
+      NEW_POOLER_HOST: ${{ vars.NEW_SUPABASE_DB_POOLER_HOST }}
+      OLD_DB_PASSWORD: ${{ secrets.OLD_SUPABASE_DB_PASSWORD || secrets.SUPABASE_DB_PASSWORD }}
+      NEW_DB_PASSWORD: ${{ secrets.NEW_SUPABASE_DB_PASSWORD }}
+      OLD_SUPABASE_SECRET_KEY: ${{ secrets.OLD_SUPABASE_SECRET_KEY }}
+      NEW_SUPABASE_SECRET_KEY: ${{ secrets.NEW_SUPABASE_SECRET_KEY }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      BACKUP_DIR: ${{ runner.temp }}/supabase-backup
+      LOG_DIR: ${{ runner.temp }}/supabase-backup/logs
+    steps:
+      - name: Check the inputs and secrets
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$OLD_REF" != "$NEW_REF" ]] || fail "old and new project refs are the same ($OLD_REF)"
+          [[ -n "$OLD_DB_PASSWORD" ]] || fail "secret SUPABASE_DB_PASSWORD (old project) is missing"
+          [[ -n "$NEW_DB_PASSWORD" ]] || fail "secret NEW_SUPABASE_DB_PASSWORD is missing"
+          if [[ "$MODE" == backup || "$MODE" == copy ]]; then
+            (( ${#BACKUP_PASSPHRASE} >= 16 )) || fail "secret BACKUP_PASSPHRASE is missing or shorter than 16 characters"
+          fi
+          if [[ "$MODE" == copy ]]; then
+            [[ "$CONFIRM" == "$NEW_REF" ]] || fail "copy needs confirm = $NEW_REF"
+          fi
+          if [[ "$MODE" != check ]]; then
+            [[ "$OLD_SUPABASE_SECRET_KEY" == sb_secret_* ]] || fail "secret OLD_SUPABASE_SECRET_KEY is missing or not an sb_secret_ key"
+            if [[ "$MODE" != backup ]]; then
+              [[ "$NEW_SUPABASE_SECRET_KEY" == sb_secret_* ]] || fail "secret NEW_SUPABASE_SECRET_KEY is missing or not an sb_secret_ key"
+            fi
+          fi
+          echo "OLD_SUPABASE_URL=https://$OLD_REF.supabase.co" >> "$GITHUB_ENV"
+          echo "NEW_SUPABASE_URL=https://$NEW_REF.supabase.co" >> "$GITHUB_ENV"
+          mkdir -p "$LOG_DIR"
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.119.0 # same pin as Database migrate
+      - name: Install the Postgres 17 client
+        # pg_dump must be at least the server's major version; the runner ships 16.
+        run: |
+          sudo apt-get install -y -q postgresql-common >/dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -q postgresql-client-17 >/dev/null
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+
+      - name: Connect to both projects
+        # The session pooler (IPv4) is used because runners have no IPv6 route to db.<ref>.
+        # The host differs per project (aws-0 or aws-1), so each candidate is tried in turn.
+        run: |
+          resolve() { # ref password region preferred-host
+            local encoded host url
+            encoded=$(PW="$2" python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["PW"], safe=""))')
+            echo "::add-mask::$encoded"
+            for host in $4 "aws-0-$3.pooler.supabase.com" "aws-1-$3.pooler.supabase.com"; do
+              url="postgresql://postgres.$1:$encoded@$host:5432/postgres?sslmode=require"
+              if psql "$url" -X -At -c "select 1" >/dev/null 2>&1; then
+                echo "$1: connected through $host" >&2
+                echo "$url"
+                return 0
+              fi
+            done
+            echo "::error::could not connect to $1 (check its database password, and the session pooler host)" >&2
+            return 1
+          }
+          old=$(resolve "$OLD_REF" "$OLD_DB_PASSWORD" "$OLD_REGION" "$OLD_POOLER_HOST")
+          new=$(resolve "$NEW_REF" "$NEW_DB_PASSWORD" "$NEW_REGION" "$NEW_POOLER_HOST")
+          echo "OLD_DB_URL=$old" >> "$GITHUB_ENV"
+          echo "NEW_DB_URL=$new" >> "$GITHUB_ENV"
+
+      - name: Check both projects
+        run: SUMMARY_FILE="$GITHUB_STEP_SUMMARY" bash scripts/db/region-move.sh check
+
+      - name: Back up the old project
+        if: inputs.mode == 'backup' || inputs.mode == 'copy'
+        env:
+          INCLUDE_PHOTOS: ${{ inputs.include_photos }}
+        run: |
+          bash scripts/db/region-move.sh backup "$BACKUP_DIR/database"
+          if [[ "$INCLUDE_PHOTOS" == true ]]; then
+            node scripts/db/copy-storage.mjs --backup-dir "$BACKUP_DIR/storage" 2>"$LOG_DIR/storage-backup.log" ||
+              { echo "::error::Storage backup failed (details in the encrypted backup's logs)"; exit 1; }
+          fi
+
+      - name: Copy the database
+        if: inputs.mode == 'copy'
+        env:
+          REPLACE_NEW_DATA: ${{ inputs.replace_new_data && 'yes' || 'no' }}
+          MIGRATE_CMD: supabase db push --db-url "$NEW_DB_URL"
+        run: SUMMARY_FILE="$GITHUB_STEP_SUMMARY" bash scripts/db/region-move.sh copy "$RUNNER_TEMP/copy"
+
+      - name: Copy the photos
+        if: inputs.mode == 'copy'
+        run: node scripts/db/copy-storage.mjs
+
+      - name: Verify the database
+        if: inputs.mode == 'verify'
+        run: SUMMARY_FILE="$GITHUB_STEP_SUMMARY" bash scripts/db/region-move.sh verify
+
+      - name: Verify the photos
+        if: inputs.mode == 'copy' || inputs.mode == 'verify'
+        run: node scripts/db/copy-storage.mjs --verify | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Encrypt the backup
+        id: encrypt
+        if: always() && (inputs.mode == 'backup' || inputs.mode == 'copy') && env.BACKUP_PASSPHRASE != ''
+        run: |
+          [[ -d "$BACKUP_DIR/database" ]] || { echo "no backup was made"; exit 0; }
+          cp -r "$RUNNER_TEMP/copy" "$BACKUP_DIR/copy" 2>/dev/null || true
+          tar -czf "$RUNNER_TEMP/supabase-backup.tar.gz" -C "$BACKUP_DIR" .
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --quiet --pinentry-mode loopback \
+            --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output "$RUNNER_TEMP/supabase-backup.tar.gz.gpg" "$RUNNER_TEMP/supabase-backup.tar.gz"
+          rm -rf "$RUNNER_TEMP/supabase-backup.tar.gz" "$BACKUP_DIR" "$RUNNER_TEMP/copy"
+          echo "encrypted backup: $(du -h "$RUNNER_TEMP/supabase-backup.tar.gz.gpg" | cut -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "made=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.encrypt.outputs.made == 'true'
+        with:
+          name: supabase-backup-${{ env.OLD_REF }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/supabase-backup.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error

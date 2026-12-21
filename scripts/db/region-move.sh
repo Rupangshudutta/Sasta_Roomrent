@@ -74,6 +74,19 @@ side_facts() {
       (select count(*) from auth.users), 'none'"
 }
 
+# Public tables, views and sequences the server-side key (service_role) cannot fully use.
+# Supabase stopped granting new tables to the API roles automatically (changelog 45329): on a
+# project created after that, a table that no migration grants to service_role is refused with
+# 42501 even with the right secret key. Names only, no data.
+SERVICE_ROLE_GAPS="select c.relname || ':' || case c.relkind when 'S' then 'sequence' else 'table' end
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'S')
+     and not exists (select 1 from pg_depend d where d.objid = c.oid and d.deptype = 'e')
+     and case when c.relkind = 'S'
+              then not has_sequence_privilege('service_role', c.oid, 'usage, select')
+              else not has_table_privilege('service_role', c.oid, 'select, insert, update, delete') end
+   order by 1"
+
 cmd_check() {
   local old new
   old="$(side_facts "$OLD_DB_URL")"
@@ -84,6 +97,13 @@ cmd_check() {
     echo "| old | ${old//|/ | } |"
     echo "| new | ${new//|/ | } |"
   } | tee -a "$SUMMARY_FILE"
+  local side url gaps
+  for side in old new; do
+    url="OLD_DB_URL"; [[ $side == new ]] && url="NEW_DB_URL"
+    gaps="$(q "${!url}" "$SERVICE_ROLE_GAPS")"
+    echo "$side: service_role is missing privileges on $(grep -c . <<<"$gaps" || true) public objects ${gaps:+(${gaps//$'\n'/, })}" |
+      tee -a "$SUMMARY_FILE"
+  done
 }
 
 cmd_backup() {

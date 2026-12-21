@@ -25,6 +25,11 @@ jobs:
         run: |
           body=$(curl -fsS --max-time 20 "$BASE_URL/api/health") || { echo "health not 2xx"; exit 1; }
           echo "$body" | jq -e '.status == "ok"' >/dev/null || { echo "$body"; exit 1; }
+          # The secret key must also work against the database (status stays "ok" without it).
+          # Dec 20: the Mumbai project refused it for a missing grant (issue #58) and only the
+          # migrate workflow noticed.
+          echo "$body" | jq -e '.privilegedDatabase.ok == true' >/dev/null || {
+            echo "::error::secret-key database check failed: $(echo "$body" | jq -c '.privilegedDatabase')"; exit 1; }
       - name: Anonymous search renders
         run: |
           curl -fsS --max-time 20 "$BASE_URL/properties" | grep -qi "Sasta Room" || { echo "properties page missing brand"; exit 1; }

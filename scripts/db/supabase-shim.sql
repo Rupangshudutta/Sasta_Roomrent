@@ -91,9 +91,8 @@ end $$;
 alter table storage.objects enable row level security;
 grant all on storage.objects, storage.buckets to anon, authenticated, service_role;
 
--- Supabase grants every privilege on objects that `postgres` creates in `public` to the
--- API roles through default privileges. Mirror that here so CI sees the same effective
--- grants as production; migration 0017 is what turns them back into deny-by-default.
-alter default privileges for role postgres in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges for role postgres in schema public grant all on sequences to anon, authenticated, service_role;
+-- Supabase no longer grants tables and sequences that `postgres` creates in `public` to the
+-- API roles (changelog 45329: new projects since May 30, 2026, all projects from Oct 30,
+-- 2026; the Mumbai project is one). CI mirrors that, so a migration that forgets a grant
+-- fails here and not only on production (issue #58). Functions keep Postgres's default.
 alter default privileges for role postgres in schema public grant all on functions to anon, authenticated, service_role;

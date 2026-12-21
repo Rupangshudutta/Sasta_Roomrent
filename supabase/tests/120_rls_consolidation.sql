@@ -31,9 +31,9 @@ select tests.assert((
   select array_agg(p.proname::text order by p.proname)
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')
-) = array['admin_referral_balances', 'admin_set_wallet_frozen', 'admin_wallet_adjust', 'admin_wallet_totals',
+) = array['admin_set_wallet_frozen', 'admin_wallet_adjust',
           'approve_listing', 'cancel_wallet_withdrawal', 'get_booking_contacts', 'mark_contact_message',
-          'record_referral_payout', 'reject_listing', 'request_city', 'request_wallet_withdrawal', 'review_partner',
+          'reject_listing', 'request_city', 'request_wallet_withdrawal', 'review_partner',
           'review_referral_reward', 'review_wallet_withdrawal', 'set_listing_featured', 'set_review_visibility',
           'set_user_active', 'set_user_role', 'update_referral_lead'],
   'signed-in users can execute only the audited SECURITY DEFINER RPCs');

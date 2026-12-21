@@ -694,11 +694,6 @@ isOneToOne: false
               "amount": number,"status": Database["public"]['Enums']["payment_status"]
             }[]
                            },
-"admin_referral_balances":
-{ Args: { "p_limit"?: number,"p_offset"?: number }; Returns: {
-              "approved_amount": number,"approved_count": number,"first_name": string,"has_payout_details": boolean,"last_name": string,"phone": string,"recipient_id": string,"role": Database["public"]['Enums']["user_role"]
-            }[]
-                           },
 "admin_set_wallet_frozen":
 { Args: { "p_frozen": boolean,"p_reason"?: string,"p_user_id": string }; Returns: undefined
                            },
@@ -817,9 +812,6 @@ isOneToOne: false
                            },
 "purge_rate_limits":
 { Args: Record<PropertyKey, never>; Returns: number
-                           },
-"record_referral_payout":
-{ Args: { "p_recipient_id": string,"p_reference": string }; Returns: string
                            },
 "referral_code_exists":
 { Args: { "p_code": string }; Returns: boolean

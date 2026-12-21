@@ -1,4 +1,4 @@
--- 0037: Supabase Advisor follow-up on the Mumbai project (issue #56).
+-- 0038: Supabase Advisor follow-up on the Mumbai project (issue #56).
 --
 -- "Signed-In Users Can Execute SECURITY DEFINER Function" went from 9 (#40) to 20 with the
 -- partner and wallet features. Each of the 20 checks its caller inside Postgres; three of them

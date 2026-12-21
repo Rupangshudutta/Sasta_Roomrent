@@ -5,7 +5,7 @@
 -- 2. Index changes from 0032: the redundant fingerprint index is gone, the index the
 --    duplicate check uses stays, and the foreign-key and list indexes the advisor reports as
 --    "unused" before launch are still there.
--- 3. Mumbai review (issue #56, 0037): the two retired referral payout RPCs are gone and the
+-- 3. Mumbai review (issue #56, 0038): the two retired referral payout RPCs are gone and the
 --    admin wallet totals run as SECURITY INVOKER, still refused to everyone but an admin.
 begin;
 
@@ -83,7 +83,7 @@ select tests.assert((
    where to_regclass('public.' || i) is not null
 ) = 16, 'indexes kept on purpose are still there');
 
--- 3. Definer clean-up (0037).
+-- 3. Definer clean-up (0038).
 select tests.assert(to_regprocedure('public.record_referral_payout(uuid, text)') is null, 'retired payout RPC dropped');
 select tests.assert(to_regprocedure('public.admin_referral_balances(integer, integer)') is null, 'retired balances RPC dropped');
 select tests.assert(not (select prosecdef from pg_proc where oid = 'public.admin_wallet_totals()'::regprocedure),

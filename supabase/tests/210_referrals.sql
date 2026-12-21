@@ -151,7 +151,7 @@ select tests.logout();
 select tests.assert((select referral_reward_amount from public.platform_settings where id = 1) = 50, 'user cannot change reward amount');
 
 -- 4. Review. Since 0036 an approved reward goes into the wallet (wallet tests: 230_wallet.sql)
--- and the old bank payout of approved rewards is gone (0037 dropped its RPCs, see 200).
+-- and the old bank payout of approved rewards is gone (0038 dropped its RPCs, see 200).
 select id as id from public.referral_rewards where referred_owner_id = :'oa_id' \gset rw_a_
 select id as id from public.referral_rewards where referred_owner_id = :'od_id' \gset rw_d_
 select tests.login(:'adm_id');

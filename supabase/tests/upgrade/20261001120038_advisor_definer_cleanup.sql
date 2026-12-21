@@ -1,4 +1,4 @@
--- After 0037 on existing data: the retired referral payout RPCs are gone, the payout history
+-- After 0038 on existing data: the retired referral payout RPCs are gone, the payout history
 -- they wrote stays, and the admin wallet totals run as SECURITY INVOKER.
 do $$
 begin

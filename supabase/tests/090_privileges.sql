@@ -1,5 +1,5 @@
 -- Effective privileges of the API roles, as they exist on a real Supabase project
--- (the shim reproduces Supabase's default grants; 0017 must undo them).
+-- (the shim reproduces a Supabase project without automatic grants, see issue #58).
 begin;
 
 select tests.create_user('priv-o@test.local', '{"role":"owner","first_name":"Priv","phone":"9000000041"}') as id \gset o_

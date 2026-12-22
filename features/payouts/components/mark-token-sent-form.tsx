@@ -4,7 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/field";
 import { useFormAction } from "@/lib/forms/use-form-action";
-import { formatInr } from "@/lib/utils/format";
+import { formatInrExact } from "@/lib/utils/format";
 
 import { markTokenSentAction } from "../actions";
 import { markTokenSentSchema } from "../schema";
@@ -41,7 +41,7 @@ export function MarkTokenSentForm({ paymentId, amount }: { paymentId: string; am
         errors={errors?.note}
       />
       <Button type="submit" size="sm" loading={pending}>
-        Mark {formatInr(amount)} as sent
+        Mark {formatInrExact(amount)} as sent
       </Button>
     </form>
   );

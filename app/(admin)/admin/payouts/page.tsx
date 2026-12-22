@@ -18,7 +18,7 @@ import {
 } from "@/features/payouts/queries";
 import { isGatewayConfigured } from "@/lib/payments/registry";
 import { cn } from "@/lib/utils/cn";
-import { formatDateTime, formatInr } from "@/lib/utils/format";
+import { formatDateTime, formatInrExact } from "@/lib/utils/format";
 import { CheckCircle2, Clock, HandCoins, TriangleAlert } from "lucide-react";
 
 export const metadata: Metadata = { title: "Owner payouts" };
@@ -30,7 +30,7 @@ const bucketTabs: ReadonlyArray<{ id: TokenBucket; label: string }> = [
   { id: "sent", label: "Sent" },
 ];
 const bucketHelp: Record<TokenBucket, string> = {
-  due: "The tenant has moved in. Send the owner the whole token by UPI or bank transfer, then record the reference here.",
+  due: "The tenant has moved in. Send the owner the amount to send (the token less commission) by UPI or bank transfer, then record the reference here.",
   on_hold:
     "Paid, but the owner has not marked the tenant as moved in yet. These become due at move-in.",
   review:
@@ -57,28 +57,31 @@ export default async function AdminPayoutsPage({ searchParams }: PageProps<"/adm
       <div>
         <h1 className="text-2xl font-bold">Owner payouts</h1>
         <p className="text-muted text-sm">
-          Booking tokens collected for owners, and where to send them. Payouts are made by hand from
-          Sasta Room&apos;s account for now; showing a full account number is recorded in the audit
-          log. Referral and wallet withdrawals are in Wallets.
+          Booking tokens collected for owners, and where to send them. Each row shows the token,
+          Sasta Room&apos;s commission (the rate in force when the tenant paid, set in Commission)
+          and what to send the owner. Payouts are made by hand from Sasta Room&apos;s account;
+          showing a full account number is recorded in the audit log. Referral and wallet
+          withdrawals are in Wallets.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           label="To send"
-          value={formatInr(totals.due.amount)}
+          value={formatInrExact(totals.due.amount)}
+          hint={`Commission kept: ${formatInrExact(totals.due.commission)}`}
           Icon={HandCoins}
           tone="warning"
         />
-        <StatTile label="On hold" value={formatInr(totals.on_hold.amount)} Icon={Clock} />
+        <StatTile label="On hold" value={formatInrExact(totals.on_hold.amount)} Icon={Clock} />
         <StatTile
           label="Needs a decision"
-          value={formatInr(totals.review.amount)}
+          value={formatInrExact(totals.review.amount)}
           Icon={TriangleAlert}
           tone="secondary"
         />
         <StatTile
           label="Sent"
-          value={formatInr(totals.sent.amount)}
+          value={formatInrExact(totals.sent.amount)}
           Icon={CheckCircle2}
           tone="success"
         />
@@ -106,7 +109,7 @@ export default async function AdminPayoutsPage({ searchParams }: PageProps<"/adm
             <tr>
               <th className="px-4 py-3">Owner</th>
               <th className="px-4 py-3">Listing</th>
-              <th className="px-4 py-3">Token</th>
+              <th className="px-4 py-3">Token, commission, to send</th>
               <th className="px-4 py-3">Pay to</th>
               <th className="px-4 py-3">
                 {bucket === "sent" ? "Sent" : bucket === "due" ? "Record" : "Booking"}
@@ -138,8 +141,12 @@ export default async function AdminPayoutsPage({ searchParams }: PageProps<"/adm
                         Paid {t.paid_at ? formatDateTime(t.paid_at) : "—"}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-medium">
-                      {formatInr(t.amount)}
+                    <td className="px-4 py-3">
+                      <span className="block font-semibold">{formatInrExact(t.amount)}</span>
+                      <span className="text-muted block text-xs">
+                        {formatInrExact(t.gross_amount)} less {t.commission_rate}% (
+                        {formatInrExact(t.commission_amount)})
+                      </span>
                       {t.payment_status === "refunded" ? (
                         <Badge tone="danger" className="ml-2">
                           refunded later

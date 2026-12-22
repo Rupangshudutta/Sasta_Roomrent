@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCountPlus, formatInr, formatInrShort, properCaseName } from "./format";
+import {
+  formatCountPlus,
+  formatInr,
+  formatInrExact,
+  formatInrShort,
+  properCaseName,
+} from "./format";
 
 describe("formatInr", () => {
   it("uses Indian grouping and no paise", () => {
@@ -36,5 +42,14 @@ describe("properCaseName", () => {
     expect(properCaseName("D'SOUZA")).toBe("D'Souza");
     expect(properCaseName("mary-jane")).toBe("Mary-Jane");
     expect(properCaseName("McDonald")).toBe("McDonald");
+  });
+});
+
+describe("formatInrExact", () => {
+  it("keeps paise on split amounts and stays short on whole ones", () => {
+    expect(formatInrExact(449.1)).toBe("₹449.10");
+    expect(formatInrExact("24.95")).toBe("₹24.95");
+    expect(formatInrExact(499)).toBe("₹499");
+    expect(formatInrExact(null)).toBe("—");
   });
 });

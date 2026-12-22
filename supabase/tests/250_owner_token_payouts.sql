@@ -39,6 +39,33 @@ insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, wa
 values (:'b1_id', :'t_id', :'o_id', 'booking_token', 399, 100, 'spent', 'paysharp', 'sr_otp1', 'utr_otp1', 'paid', now())
 returning id \gset p1_
 set local session_replication_role = origin;
+-- Triggers were off for that insert, so record the rate it would have fixed (default 10%).
+insert into public.booking_token_commissions (payment_id, rate, source) values (:'p1_id', 10, 'platform');
+-- 2. Commission per owner. Only admins set it; the token keeps the rate in force when it was paid.
+select tests.assert((select commission_rate from public.platform_settings where id = 1) = 10, 'platform default is 10%');
+select tests.login(:'o_id');
+select tests.expect_error(format($q$insert into public.owner_commission_rates (owner_id, rate) values (%L, 1)$q$, :'o_id'), '42501', 'owner sets own rate');
+select tests.logout();
+select tests.login(:'t_id');
+select tests.expect_error(format($q$insert into public.owner_commission_rates (owner_id, rate) values (%L, 1)$q$, :'o_id'), '42501', 'tenant sets a rate');
+select tests.assert((select count(*) from public.owner_commissions) = 0, 'tenant sees no owners on the commission list');
+select tests.logout();
+select tests.login(:'a_id');
+select tests.expect_error(format($q$insert into public.owner_commission_rates (owner_id, rate) values (%L, 100)$q$, :'o_id'), '23514', 'rate of 100%% refused');
+select tests.expect_error(format($q$insert into public.owner_commission_rates (owner_id, rate) values (%L, 5)$q$, :'t_id'), '22023', 'rate for a non-owner refused');
+insert into public.owner_commission_rates (owner_id, rate, note) values (:'o_id', 5, 'Launch offer');
+select tests.assert((select rate = 5 and custom_rate = 5 from public.owner_commissions where owner_id = :'o_id')
+                and (select rate = 10 and custom_rate is null from public.owner_commissions where owner_id = :'o2_id'),
+                    'admin list: custom rate, others on the default');
+select tests.logout();
+select tests.assert((select updated_by from public.owner_commission_rates where owner_id = :'o_id') = :'a_id', 'rate records who set it');
+select tests.login(:'o_id');
+select tests.assert((select rate from public.owner_commission_rates where owner_id = :'o_id') = 5, 'owner reads own rate');
+select tests.logout();
+select tests.login(:'o2_id');
+select tests.assert((select count(*) from public.owner_commission_rates) = 0, 'another owner cannot read it');
+select tests.logout();
+
 insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, gateway, gateway_order_id, gateway_payment_id, status, paid_at)
 values (:'b2_id', :'t_id', :'o_id', 'booking_token', 499, 'paysharp', 'sr_otp2', 'utr_otp2', 'paid', now())
 returning id \gset p2_
@@ -49,18 +76,28 @@ insert into public.payments (booking_id, payer_id, payee_id, purpose, amount, ga
 values (:'b4_id', :'t_id', :'o_id', 'booking_token', 499, 'paysharp', 'sr_otp4', 'failed')
 returning id \gset p4_
 
+-- A later change of the owner's rate leaves tokens already paid alone.
+update public.owner_commission_rates set rate = 8 where owner_id = :'o_id';
+select tests.assert((select rate from public.booking_token_commissions where payment_id = :'p2_id') = 5, 'paid token keeps the rate it was paid at');
+select tests.assert(not exists (select 1 from public.booking_token_commissions where payment_id = :'p4_id'), 'failed payment gets no rate');
+
 update public.bookings set status = 'active' where id = :'b1_id';
 update public.bookings set status = 'cancelled' where id = :'b3_id';
 
--- 2. Buckets, as the owner sees them.
+-- 3. Buckets and the split, as the owner sees them.
 select tests.login(:'o_id');
 select tests.assert((select bucket from public.owner_token_earnings where payment_id = :'p1_id') = 'due', 'moved in: due');
-select tests.assert((select amount from public.owner_token_earnings where payment_id = :'p1_id') = 499, 'wallet part counts towards what the owner is owed');
+select tests.assert((select gross_amount = 499 and commission_rate = 10 and commission_amount = 49.90 and amount = 449.10
+                       from public.owner_token_earnings where payment_id = :'p1_id'),
+                    'commission on the whole token, wallet part included: 499 less 10%');
+select tests.assert((select commission_rate = 5 and commission_amount = 24.95 and amount = 474.05
+                       from public.owner_token_earnings where payment_id = :'p2_id'),
+                    'owner rate 5%: 499 less 24.95');
 select tests.assert((select bucket from public.owner_token_earnings where payment_id = :'p2_id') = 'on_hold', 'accepted: on hold');
 select tests.assert((select bucket from public.owner_token_earnings where payment_id = :'p3_id') = 'review', 'cancelled after paying: needs a decision');
 select tests.assert(not exists (select 1 from public.owner_token_earnings where payment_id = :'p4_id'), 'failed payment is not an earning');
 select tests.assert((select n from public.owner_token_totals() where bucket = 'due') = 1
-                and (select total from public.owner_token_totals() where bucket = 'on_hold') = 499,
+                and (select total = 474.05 and gross = 499 and commission = 24.95 from public.owner_token_totals() where bucket = 'on_hold'),
                     'owner totals per bucket');
 -- Owners cannot record a payout to themselves.
 select tests.expect_error(format($q$insert into public.owner_token_payouts (payment_id, reference) values (%L, 'UTR12345678')$q$, :'p1_id'), '42501', 'owner records own payout');
@@ -77,7 +114,7 @@ select tests.expect_error('select payment_id from public.owner_token_earnings', 
 select tests.expect_error('select * from public.owner_token_totals()', '42501', 'anon reads totals');
 select tests.logout();
 
--- 3. Admin records payouts. Only a due token can be paid, once, and the row is filled by the database.
+-- 4. Admin records payouts. Only a due token can be paid, once, and the row is filled by the database.
 insert into public.owner_payout_accounts (owner_id, method, account_holder_name, upi_vpa) values (:'o_id', 'upi', 'Omi Owner', 'omi.owner@okaxis');
 select tests.login(:'a_id');
 select tests.assert((select count(*) from public.owner_token_earnings where owner_id = :'o_id') = 3, 'admin sees every paid token');
@@ -92,11 +129,12 @@ select tests.expect_error(format($q$update public.owner_token_payouts set amount
 select tests.expect_error(format($q$delete from public.owner_token_payouts where payment_id = %L$q$, :'p1_id'), '42501', 'payout record cannot be deleted');
 select tests.logout();
 
-select tests.assert((select owner_id = :'o_id' and booking_id = :'b1_id' and amount = 499 and reference = 'UTR12345678'
+select tests.assert((select owner_id = :'o_id' and booking_id = :'b1_id' and gross_amount = 499 and commission_rate = 10
+                       and commission_amount = 49.90 and amount = 449.10 and reference = 'UTR12345678'
                        and method = 'upi' and destination = 'omi.owner@okaxis' and sent_by = :'a_id'
                        from public.owner_token_payouts where payment_id = :'p1_id'),
                     'payout row filled from the payment and the owner''s payout details');
-select tests.assert(exists (select 1 from public.notifications where user_id = :'o_id' and title = 'Booking token sent' and body like '%₹499.00%UTR12345678%'),
+select tests.assert(exists (select 1 from public.notifications where user_id = :'o_id' and title = 'Booking token sent' and body = 'We sent you ₹449.10 for "Token payout room 1" (token ₹499.00 less 10% commission). Reference UTR12345678.'),
                     'owner is told the payout was sent');
 
 select tests.login(:'o_id');

@@ -17,7 +17,8 @@ State on 2026-12-22. Tick these off here as they are done.
 - [ ] **A real Paysharp sandbox payment** end to end (order, UPI app or QR, webhook, `paid` in Admin →
       Payments, a refund). Ask Paysharp whether webhooks are signed; today the URL token is the only check.
 - [ ] **Owner payouts** (issue #61): the admin sends each token by hand, then records the UTR in Admin →
-      Owner payouts. Confirm the rules: the owner gets the whole token, due once the tenant moves in.
+      Owner payouts. The owner gets the token less the commission set in Admin → Commission (default 10%, a
+      different rate per owner if needed), due once the tenant moves in.
 - [ ] **Signed-in flows on the live site**: the partner, wallet and account-settings flows have been
       tested end to end locally only. Sign in as each role on the live site once.
 - [ ] **Supabase plan** for 1 lakh+ users (issue #22) and the Mumbai Advisor review (issue #56).
@@ -152,9 +153,9 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
    - Money flow: the tenant pays the booking token (`platform_settings.booking_token_amount`, default
      ₹499, change it in SQL) into Sasta Room's gateway account after the owner accepts. Admin → Owner
      payouts lists each paid token as To send (owner marked the tenant as moved in), On hold (not moved
-     in yet), Needs a decision (booking closed after paying) or Sent. Send the owner the whole token by
-     UPI or bank transfer from Sasta Room's account, then record the UTR with **Mark as sent**; the owner
-     is notified and sees it on their Payouts page. `commission_rate` is not used yet.
+     in yet), Needs a decision (booking closed after paying) or Sent. Send the owner the token less the commission
+     (shown on each row) by UPI or bank transfer from Sasta Room's account, then record the UTR with **Mark as sent**; the owner
+     is notified and sees it on their Payouts page. Set the commission in Admin → Commission.
 5. **Email**: verify your sending domain in Resend, set `EMAIL_FROM="Sasta Room <no-reply@yourdomain>"`.
    Until then emails are skipped and logged as `email.skipped`.
 6. **Region / latency**: the Supabase project runs in Mumbai (`ap-south-1`, `tvpumxjbruwoimjsnlas`; moved

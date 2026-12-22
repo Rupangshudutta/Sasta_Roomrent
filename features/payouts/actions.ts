@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { fail, formDataToObject, fromZodError, ok, type ActionResult } from "@/lib/actions/result";
 import { getCurrentUser } from "@/lib/auth/session";
+import { invalidateSharedCache } from "@/lib/cache/shared-cache";
 import { serverEnv } from "@/lib/config/server-env";
 import { logger } from "@/lib/logging/logger";
 import { validateUpiId } from "@/lib/payments/gateways/paysharp";
@@ -12,11 +13,17 @@ import { decryptField, encryptField } from "@/lib/payouts/crypto";
 import { checkRateLimit, rateLimitedMessage, rateLimitRules } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mapDatabaseError } from "@/lib/supabase/errors";
+import { PUBLIC_DATA_TAG } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 
 import type { Database } from "@/types/database.types";
 
-import { markTokenSentSchema, payoutDetailsSchema } from "./schema";
+import {
+  defaultCommissionSchema,
+  markTokenSentSchema,
+  ownerCommissionSchema,
+  payoutDetailsSchema,
+} from "./schema";
 
 /**
  * Payout details: where Sasta Room sends an owner's booking tokens and anyone's referral
@@ -255,4 +262,89 @@ export async function markTokenSentAction(
   revalidatePath("/admin/payouts");
   revalidatePath("/owner/payouts");
   return ok(undefined, "Marked as sent. The owner has been told.");
+}
+
+/**
+ * Admin: set or remove one owner's commission (issue #61). An empty rate removes the owner's
+ * own rate, so the platform default applies again. Tokens already paid keep the rate they were
+ * paid at (Postgres fixes it per token), so this only affects tokens paid from now on.
+ */
+export async function setOwnerCommissionAction(
+  _prev: ActionResult<{ rate: number | null }> | undefined,
+  formData: FormData,
+): Promise<ActionResult<{ rate: number | null }>> {
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthenticated", "Please sign in again.");
+  if (user.role !== "admin") return fail("forbidden", "Admins only.");
+  const parsed = ownerCommissionSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { ownerId, rate, note } = parsed.data;
+
+  const supabase = await createClient();
+  const { error } =
+    rate === null
+      ? await supabase.from("owner_commission_rates").delete().eq("owner_id", ownerId)
+      : await supabase
+          .from("owner_commission_rates")
+          .upsert({ owner_id: ownerId, rate, note: note ?? null }, { onConflict: "owner_id" });
+  if (error) {
+    if (error.code === "22023") return fail("validation", "Only owner accounts have a commission.");
+    const mapped = mapDatabaseError(error, "payouts.setOwnerCommission");
+    return fail(mapped.code, mapped.message);
+  }
+  await createAdminClient()
+    .from("audit_log")
+    .insert({
+      actor_id: user.id,
+      action: "commission.owner",
+      entity: "profiles",
+      entity_id: ownerId,
+      details: { rate, note: note ?? null },
+    });
+  revalidatePath("/admin/commissions");
+  revalidatePath("/owner/payouts");
+  return ok(
+    { rate },
+    rate === null
+      ? "Removed. This owner is back on the default rate."
+      : `Saved. Tokens paid from now on keep ${rate}% for Sasta Room.`,
+  );
+}
+
+/** Admin: the default commission for owners without their own rate (platform_settings). */
+export async function setDefaultCommissionAction(
+  _prev: ActionResult<{ rate: number }> | undefined,
+  formData: FormData,
+): Promise<ActionResult<{ rate: number }>> {
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthenticated", "Please sign in again.");
+  if (user.role !== "admin") return fail("forbidden", "Admins only.");
+  const parsed = defaultCommissionSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { rate } = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("platform_settings")
+    .update({ commission_rate: rate })
+    .eq("id", 1)
+    .select("commission_rate");
+  if (error || !data?.length) {
+    logger.error("payouts.setDefaultCommission failed", { code: error?.code ?? "no_row" });
+    return fail("upstream", "Could not save the default rate. Please try again.");
+  }
+  await createAdminClient().from("audit_log").insert({
+    actor_id: user.id,
+    action: "commission.default",
+    entity: "platform_settings",
+    entity_id: "1",
+    details: { rate },
+  });
+  invalidateSharedCache(PUBLIC_DATA_TAG);
+  revalidatePath("/admin/commissions");
+  revalidatePath("/owner/payouts");
+  return ok(
+    { rate },
+    `Saved. Owners without their own rate now pay ${rate}% on tokens paid from now on.`,
+  );
 }

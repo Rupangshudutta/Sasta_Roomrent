@@ -8,6 +8,7 @@ import {
   PayoutSummary,
 } from "@/features/payouts/components/payout-details-form";
 import {
+  getMyCommissionRate,
   getMyPayoutAccount,
   getTokenEarnings,
   getTokenTotals,
@@ -15,7 +16,7 @@ import {
 } from "@/features/payouts/queries";
 import { getCurrentUser } from "@/lib/auth/session";
 import { serverEnv } from "@/lib/config/server-env";
-import { formatDateTime, formatInr } from "@/lib/utils/format";
+import { formatDateTime, formatInrExact } from "@/lib/utils/format";
 
 export const metadata: Metadata = { title: "Payouts" };
 
@@ -38,10 +39,11 @@ export default async function OwnerPayoutsPage({ searchParams }: PageProps<"/own
   if (!user) return null;
   const raw = await searchParams;
   const page = Math.max(1, Number(raw.page) || 1);
-  const [account, totals, earnings] = await Promise.all([
+  const [account, totals, earnings, rate] = await Promise.all([
     getMyPayoutAccount(user.id),
     getTokenTotals(),
     getTokenEarnings("all", page, PAGE_SIZE),
+    getMyCommissionRate(user.id),
   ]);
   const owed = totals.due.amount + totals.on_hold.amount;
 
@@ -50,8 +52,10 @@ export default async function OwnerPayoutsPage({ searchParams }: PageProps<"/own
       <div>
         <h1 className="text-2xl font-bold">Payouts</h1>
         <p className="text-muted text-sm">
-          Tenants pay the booking token to Sasta Room. We send you the whole token once you mark the
-          tenant as moved in, to the UPI ID or bank account below.
+          Tenants pay the booking token to Sasta Room. Once you mark the tenant as moved in, we send
+          you the token less Sasta Room&apos;s commission
+          {rate !== null ? ` (now ${rate}%)` : ""}, to the UPI ID or bank account below. Each token
+          keeps the rate in force when the tenant paid it.
         </p>
       </div>
 
@@ -60,8 +64,8 @@ export default async function OwnerPayoutsPage({ searchParams }: PageProps<"/own
           title="Booking tokens"
           description={
             owed > 0
-              ? `${formatInr(owed)} on its way to you. ${formatInr(totals.sent.amount)} sent so far.`
-              : `${formatInr(totals.sent.amount)} sent so far.`
+              ? `${formatInrExact(owed)} on its way to you. ${formatInrExact(totals.sent.amount)} sent so far.`
+              : `${formatInrExact(totals.sent.amount)} sent so far.`
           }
         />
         <CardBody>
@@ -89,7 +93,10 @@ export default async function OwnerPayoutsPage({ searchParams }: PageProps<"/own
                     </span>
                   </span>
                   <span className="text-right">
-                    <span className="block font-semibold">{formatInr(e.amount)}</span>
+                    <span className="block font-semibold">{formatInrExact(e.amount)}</span>
+                    <span className="text-muted block text-xs">
+                      {formatInrExact(e.gross_amount)} less {e.commission_rate}%
+                    </span>
                     <Badge tone={bucketTone[e.bucket]}>{bucketLabel[e.bucket]}</Badge>
                   </span>
                 </li>

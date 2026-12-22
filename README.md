@@ -41,7 +41,7 @@ app/                       Routes only; pages stay thin and call features/
 │                          refer & earn, profile
 ├── (partner)/partner/     Listing Partner: overview, owner leads, wallet, profile
 ├── (admin)/admin/         Admin: overview, listings review, users, contact inbox, payments,
-│                          owner payouts, partners, referrals, wallets
+│                          owner payouts, commission, partners, referrals, wallets
 ├── api/health/            Health and configuration report (names missing variables, never values)
 ├── api/payments/webhook/[gateway]/   Paysharp, Cashfree and Zoho webhooks
 ├── auth/callback/, auth/confirm/     Email-link and code exchange for Supabase Auth
@@ -145,10 +145,13 @@ The reward amount and the wallet limits are admin settings (Admin → Referrals,
   **Sent**. The admin sends the money by hand from the business bank or UPI app, then records the UTR
   with **Mark as sent**. Postgres checks the token is paid and due, fills the owner, amount and
   destination itself, refuses a second record and notifies the owner, who sees each token on
-  `/owner/payouts`. The owner is owed the whole token, wallet part included. The app never sends money
+  `/owner/payouts`. The owner is owed the token less Sasta Room's commission. The app never sends money
   by itself. A full bank number is revealed on demand, and each reveal is audited.
-- **Commission**: `platform_settings.commission_rate` (default 10%) is stored but not used anywhere in
-  the code yet.
+- **Commission**: Sasta Room keeps a percentage of each token and the owner gets the rest. **Admin →
+  Commission** sets the default (`platform_settings.commission_rate`, 10%) and an own rate for any owner
+  (`owner_commission_rates`). The rate is fixed per token when the tenant pays it
+  (`booking_token_commissions`), so a later change never alters tokens already paid. It is taken on the
+  whole token, wallet part included, because Sasta Room covers the wallet part.
 - **Refunds** are issued in the gateway's dashboard; the webhook and status check then mark the payment
   `refunded` here.
 - **Rent and deposit** are not collected online; the payment `purpose` enum keeps `security_deposit` and

@@ -50,7 +50,8 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
         <p className="text-muted text-sm">
           Booking tokens. Status is always confirmed with the gateway; refunds are issued from the
           gateway&apos;s dashboard and reflected here automatically. Totals are what the gateway
-          collected (UPI); the owner is owed the whole token, wallet part included.
+          collected (UPI). The owner is owed the whole token, wallet part included, less Sasta
+          Room&apos;s commission (Owner payouts and Commission).
         </p>
       </div>
       <PaymentsSwitchCard

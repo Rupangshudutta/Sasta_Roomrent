@@ -71,3 +71,28 @@ export const markTokenSentSchema = z.object({
     .optional()
     .transform((v) => v || undefined),
 });
+
+/** A commission percentage: 0 to 99.99, at most two decimals. */
+const percentage = z.coerce
+  .number({ error: "Enter a percentage, for example 10." })
+  .min(0, "The rate cannot be below 0%.")
+  .lt(100, "The rate must be below 100%, or the owner gets nothing.")
+  .refine((v) => Math.round(v * 100) === v * 100, "Use at most two decimals.");
+
+/** Admin sets one owner's commission. An empty rate removes it, so the default applies again. */
+export const ownerCommissionSchema = z.object({
+  ownerId: z.uuid(),
+  rate: z.preprocess(
+    (v) => (v === undefined || (typeof v === "string" && v.trim() === "") ? null : v),
+    percentage.nullable(),
+  ),
+  note: z
+    .string()
+    .trim()
+    .max(300, "Keep the note under 300 characters.")
+    .optional()
+    .transform((v) => v || undefined),
+});
+
+/** Admin sets the platform default commission (owners without their own rate). */
+export const defaultCommissionSchema = z.object({ rate: percentage });

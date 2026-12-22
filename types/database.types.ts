@@ -33,7 +33,38 @@ export type Database = {
       foreignKeyName: "audit_log_actor_id_fkey"
       columns: ["actor_id"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "audit_log_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"booking_token_commissions": {
+                  Row: {
+                    "fixed_at": string,"payment_id": string,"rate": number,"source": string
+                  }
+                  Insert: {
+                    "fixed_at"?: string,"payment_id": string,"rate": number,"source": string
+                  }
+                  Update: {
+                    "fixed_at"?: string,"payment_id"?: string,"rate"?: number,"source"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "booking_token_commissions_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: true
+      referencedRelation: "owner_token_earnings"
+      referencedColumns: ["payment_id"]
+    },{
+      foreignKeyName: "booking_token_commissions_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: true
+      referencedRelation: "payments"
       referencedColumns: ["id"]
     }
                   ]
@@ -52,6 +83,12 @@ isOneToOne: false
       foreignKeyName: "bookings_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "bookings_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
@@ -60,6 +97,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "properties"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "bookings_tenant_id_fkey"
       columns: ["tenant_id"]
@@ -96,6 +139,12 @@ isOneToOne: false
       foreignKeyName: "contact_messages_handled_by_fkey"
       columns: ["handled_by"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "contact_messages_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -117,6 +166,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "properties"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "favorites_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "favorites_user_id_fkey"
       columns: ["user_id"]
@@ -165,6 +220,49 @@ isOneToOne: false
       foreignKeyName: "notifications_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "notifications_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"owner_commission_rates": {
+                  Row: {
+                    "note": string | null,"owner_id": string,"rate": number,"updated_at": string,"updated_by": string | null
+                  }
+                  Insert: {
+                    "note"?: string | null,"owner_id": string,"rate": number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "note"?: string | null,"owner_id"?: string,"rate"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "owner_commission_rates_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: true
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "owner_commission_rates_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owner_commission_rates_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "owner_commission_rates_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -181,6 +279,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "owner_payout_accounts_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: true
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
       foreignKeyName: "owner_payout_accounts_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: true
@@ -203,19 +307,25 @@ isOneToOne: true
       foreignKeyName: "owner_profiles_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: true
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "owner_profiles_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
                 },"owner_token_payouts": {
                   Row: {
-                    "amount": number,"booking_id": string,"destination": string | null,"method": Database["public"]['Enums']["payout_method"] | null,"note": string | null,"owner_id": string,"payment_id": string,"reference": string,"sent_at": string,"sent_by": string | null
+                    "amount": number,"booking_id": string,"commission_amount": number,"commission_rate": number,"destination": string | null,"gross_amount": number,"method": Database["public"]['Enums']["payout_method"] | null,"note": string | null,"owner_id": string,"payment_id": string,"reference": string,"sent_at": string,"sent_by": string | null
                   }
                   Insert: {
-                    "amount": number,"booking_id": string,"destination"?: string | null,"method"?: Database["public"]['Enums']["payout_method"] | null,"note"?: string | null,"owner_id": string,"payment_id": string,"reference": string,"sent_at"?: string,"sent_by"?: string | null
+                    "amount": number,"booking_id": string,"commission_amount": number,"commission_rate": number,"destination"?: string | null,"gross_amount": number,"method"?: Database["public"]['Enums']["payout_method"] | null,"note"?: string | null,"owner_id": string,"payment_id": string,"reference": string,"sent_at"?: string,"sent_by"?: string | null
                   }
                   Update: {
-                    "amount"?: number,"booking_id"?: string,"destination"?: string | null,"method"?: Database["public"]['Enums']["payout_method"] | null,"note"?: string | null,"owner_id"?: string,"payment_id"?: string,"reference"?: string,"sent_at"?: string,"sent_by"?: string | null
+                    "amount"?: number,"booking_id"?: string,"commission_amount"?: number,"commission_rate"?: number,"destination"?: string | null,"gross_amount"?: number,"method"?: Database["public"]['Enums']["payout_method"] | null,"note"?: string | null,"owner_id"?: string,"payment_id"?: string,"reference"?: string,"sent_at"?: string,"sent_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -224,6 +334,12 @@ isOneToOne: true
 isOneToOne: false
       referencedRelation: "bookings"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owner_token_payouts_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "owner_token_payouts_owner_id_fkey"
       columns: ["owner_id"]
@@ -242,6 +358,12 @@ isOneToOne: true
 isOneToOne: true
       referencedRelation: "payments"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owner_token_payouts_sent_by_fkey"
+      columns: ["sent_by"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "owner_token_payouts_sent_by_fkey"
       columns: ["sent_by"]
@@ -265,8 +387,20 @@ isOneToOne: false
       foreignKeyName: "partner_profiles_reviewed_by_fkey"
       columns: ["reviewed_by"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "partner_profiles_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_profiles_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "partner_profiles_user_id_fkey"
       columns: ["user_id"]
@@ -309,8 +443,20 @@ isOneToOne: false
       foreignKeyName: "payments_payee_id_fkey"
       columns: ["payee_id"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "payments_payee_id_fkey"
+      columns: ["payee_id"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_payer_id_fkey"
+      columns: ["payer_id"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "payments_payer_id_fkey"
       columns: ["payer_id"]
@@ -347,6 +493,12 @@ isOneToOne: false
       foreignKeyName: "profiles_referred_by_fkey"
       columns: ["referred_by"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "profiles_referred_by_fkey"
+      columns: ["referred_by"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -366,6 +518,12 @@ isOneToOne: false
       foreignKeyName: "properties_approved_by_fkey"
       columns: ["approved_by"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "properties_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
@@ -380,6 +538,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "city_listing_stats"
       referencedColumns: ["city_id"]
+    },{
+      foreignKeyName: "properties_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "properties_owner_id_fkey"
       columns: ["owner_id"]
@@ -460,8 +624,20 @@ isOneToOne: false
       foreignKeyName: "referral_leads_matched_owner_id_fkey"
       columns: ["matched_owner_id"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "referral_leads_matched_owner_id_fkey"
+      columns: ["matched_owner_id"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_leads_partner_id_fkey"
+      columns: ["partner_id"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "referral_leads_partner_id_fkey"
       columns: ["partner_id"]
@@ -485,8 +661,20 @@ isOneToOne: false
       foreignKeyName: "referral_payouts_paid_by_fkey"
       columns: ["paid_by"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "referral_payouts_paid_by_fkey"
+      columns: ["paid_by"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_payouts_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "referral_payouts_recipient_id_fkey"
       columns: ["recipient_id"]
@@ -528,14 +716,32 @@ isOneToOne: false
       foreignKeyName: "referral_rewards_referred_owner_id_fkey"
       columns: ["referred_owner_id"]
 isOneToOne: true
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "referral_rewards_referred_owner_id_fkey"
+      columns: ["referred_owner_id"]
+isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "referral_rewards_referrer_id_fkey"
       columns: ["referrer_id"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "referral_rewards_referrer_id_fkey"
+      columns: ["referrer_id"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "referral_rewards_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "referral_rewards_reviewed_by_fkey"
       columns: ["reviewed_by"]
@@ -571,6 +777,12 @@ isOneToOne: false
       foreignKeyName: "reviews_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "reviews_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -587,6 +799,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "wallet_entries_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
       foreignKeyName: "wallet_entries_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -639,8 +857,20 @@ isOneToOne: false
       foreignKeyName: "wallet_withdrawals_reviewed_by_fkey"
       columns: ["reviewed_by"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "wallet_withdrawals_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_withdrawals_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "wallet_withdrawals_user_id_fkey"
       columns: ["user_id"]
@@ -664,8 +894,20 @@ isOneToOne: false
       foreignKeyName: "wallets_frozen_by_fkey"
       columns: ["frozen_by"]
 isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
+    },{
+      foreignKeyName: "wallets_frozen_by_fkey"
+      columns: ["frozen_by"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "wallets_user_id_fkey"
       columns: ["user_id"]
@@ -710,6 +952,13 @@ isOneToOne: false
       referencedColumns: ["city_id"]
     }
                   ]
+                },"owner_commissions": {
+                  Row: {
+                    "custom_rate": number | null,"email": string | null,"first_name": string | null,"last_name": string | null,"note": string | null,"owner_id": string | null,"phone": string | null,"rate": number | null,"search": string | null,"updated_at": string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"owner_public_profiles": {
                   Row: {
                     "avatar_url": string | null,"first_name": string | null,"id": string | null,"last_name": string | null,"member_since": string | null
@@ -725,7 +974,7 @@ isOneToOne: false
                   ]
                 },"owner_token_earnings": {
                   Row: {
-                    "amount": number | null,"booking_id": string | null,"booking_status": Database["public"]['Enums']["booking_status"] | null,"bucket": string | null,"destination": string | null,"method": Database["public"]['Enums']["payout_method"] | null,"note": string | null,"owner_id": string | null,"paid_at": string | null,"payment_id": string | null,"payment_status": Database["public"]['Enums']["payment_status"] | null,"property_id": string | null,"property_title": string | null,"reference": string | null,"sent_at": string | null
+                    "amount": number | null,"booking_id": string | null,"booking_status": Database["public"]['Enums']["booking_status"] | null,"bucket": string | null,"commission_amount": number | null,"commission_rate": number | null,"destination": string | null,"gross_amount": number | null,"method": Database["public"]['Enums']["payout_method"] | null,"note": string | null,"owner_id": string | null,"paid_at": string | null,"payment_id": string | null,"payment_status": Database["public"]['Enums']["payment_status"] | null,"property_id": string | null,"property_title": string | null,"reference": string | null,"sent_at": string | null
                   }
                   Relationships: [
                     {
@@ -740,6 +989,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "bookings"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_payee_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "owner_commissions"
+      referencedColumns: ["owner_id"]
     },{
       foreignKeyName: "payments_payee_id_fkey"
       columns: ["owner_id"]
@@ -883,7 +1138,7 @@ isOneToOne: false
                            },
 "owner_token_totals":
 { Args: Record<PropertyKey, never>; Returns: {
-              "bucket": string,"n": number,"total": number
+              "bucket": string,"commission": number,"gross": number,"n": number,"total": number
             }[]
                            },
 "phone_belongs_to_other_account":

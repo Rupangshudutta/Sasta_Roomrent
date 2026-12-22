@@ -55,3 +55,19 @@ export const payoutDetailsSchema = z.discriminatedUnion("method", [
   }),
 ]);
 export type PayoutDetailsInput = z.infer<typeof payoutDetailsSchema>;
+
+/** Admin records that a booking token was sent to its owner (issue #61). */
+export const markTokenSentSchema = z.object({
+  paymentId: z.uuid(),
+  reference: z
+    .string()
+    .trim()
+    .min(4, "Enter the UPI or bank reference (UTR) of the transfer.")
+    .max(64, "Reference is too long."),
+  note: z
+    .string()
+    .trim()
+    .max(300, "Keep the note under 300 characters.")
+    .optional()
+    .transform((v) => v || undefined),
+});

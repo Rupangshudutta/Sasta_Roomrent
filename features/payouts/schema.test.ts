@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { payoutDetailsSchema } from "./schema";
+import { payoutDetailsSchema, markTokenSentSchema } from "./schema";
 
 describe("payoutDetailsSchema", () => {
   it("accepts a bank account, dropping spaces and upper-casing the IFSC", () => {
@@ -65,5 +65,25 @@ describe("payoutDetailsSchema", () => {
         cardNumber: "4111111111111111",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("markTokenSentSchema", () => {
+  const paymentId = "6f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f";
+
+  it("trims the reference and drops an empty note", () => {
+    const parsed = markTokenSentSchema.parse({ paymentId, reference: "  UTR1234567 ", note: "" });
+    expect(parsed).toEqual({ paymentId, reference: "UTR1234567", note: undefined });
+  });
+
+  it("refuses a missing or too short reference", () => {
+    expect(markTokenSentSchema.safeParse({ paymentId, reference: "ab" }).success).toBe(false);
+    expect(markTokenSentSchema.safeParse({ paymentId }).success).toBe(false);
+  });
+
+  it("refuses a payment id that is not a uuid", () => {
+    expect(markTokenSentSchema.safeParse({ paymentId: "1", reference: "UTR1234567" }).success).toBe(
+      false,
+    );
   });
 });

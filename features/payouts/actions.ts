@@ -11,8 +11,12 @@ import { isGatewayConfigured } from "@/lib/payments/registry";
 import { decryptField, encryptField } from "@/lib/payouts/crypto";
 import { checkRateLimit, rateLimitedMessage, rateLimitRules } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mapDatabaseError } from "@/lib/supabase/errors";
+import { createClient } from "@/lib/supabase/server";
 
-import { payoutDetailsSchema } from "./schema";
+import type { Database } from "@/types/database.types";
+
+import { markTokenSentSchema, payoutDetailsSchema } from "./schema";
 
 /**
  * Payout details: where Sasta Room sends an owner's booking tokens and anyone's referral
@@ -208,4 +212,47 @@ export async function revealPayoutAccountNumberAction(
     entity_id: ownerId,
   });
   return ok({ accountNumber });
+}
+
+/**
+ * Admin: record that a booking token was sent to its owner (issue #61). Runs as the admin under
+ * RLS. Postgres (0039) refuses a token that is not paid and due, fills the owner, amount and
+ * destination itself, refuses a second record for the same token, and tells the owner.
+ */
+export async function markTokenSentAction(
+  _prev: ActionResult<undefined> | undefined,
+  formData: FormData,
+): Promise<ActionResult<undefined>> {
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthenticated", "Please sign in again.");
+  if (user.role !== "admin") return fail("forbidden", "Admins only.");
+  const parsed = markTokenSentSchema.safeParse(formDataToObject(formData));
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { paymentId, reference, note } = parsed.data;
+
+  const supabase = await createClient();
+  // Only these three columns are granted for insert; the trigger fills booking, owner and amount
+  // from the payment, so the generated Insert type (which lists them as required) is bypassed.
+  const row = { payment_id: paymentId, reference, note: note ?? null };
+  const { error } = await supabase
+    .from("owner_token_payouts")
+    .insert(row as unknown as Database["public"]["Tables"]["owner_token_payouts"]["Insert"]);
+  if (error) {
+    if (error.code === "23505") return fail("conflict", "This token is already marked as sent.");
+    if (error.code === "P0002") return fail("not_found", "That payment was not found.");
+    if (error.code === "22023")
+      return fail("validation", "This token is not due yet: the tenant has not moved in.");
+    const mapped = mapDatabaseError(error, "payouts.markTokenSent");
+    return fail(mapped.code, mapped.message);
+  }
+  await createAdminClient().from("audit_log").insert({
+    actor_id: user.id,
+    action: "payout.token_sent",
+    entity: "payments",
+    entity_id: paymentId,
+    details: { reference },
+  });
+  revalidatePath("/admin/payouts");
+  revalidatePath("/owner/payouts");
+  return ok(undefined, "Marked as sent. The owner has been told.");
 }

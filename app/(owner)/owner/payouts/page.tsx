@@ -1,32 +1,113 @@
 import type { Metadata } from "next";
 
+import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Pagination } from "@/components/ui/pagination";
 import {
   PayoutDetailsForm,
   PayoutSummary,
 } from "@/features/payouts/components/payout-details-form";
-import { getMyPayoutAccount } from "@/features/payouts/queries";
+import {
+  getMyPayoutAccount,
+  getTokenEarnings,
+  getTokenTotals,
+  type TokenBucket,
+} from "@/features/payouts/queries";
 import { getCurrentUser } from "@/lib/auth/session";
 import { serverEnv } from "@/lib/config/server-env";
+import { formatDateTime, formatInr } from "@/lib/utils/format";
 
-export const metadata: Metadata = { title: "Payout details" };
+export const metadata: Metadata = { title: "Payouts" };
 
-export default async function OwnerPayoutsPage() {
+const PAGE_SIZE = 10;
+const bucketLabel: Record<TokenBucket, string> = {
+  due: "Being sent",
+  on_hold: "After move-in",
+  review: "Under review",
+  sent: "Sent",
+};
+const bucketTone = {
+  due: "warning",
+  on_hold: "info",
+  review: "danger",
+  sent: "success",
+} as const;
+
+export default async function OwnerPayoutsPage({ searchParams }: PageProps<"/owner/payouts">) {
   const user = await getCurrentUser();
   if (!user) return null;
-  const account = await getMyPayoutAccount(user.id);
+  const raw = await searchParams;
+  const page = Math.max(1, Number(raw.page) || 1);
+  const [account, totals, earnings] = await Promise.all([
+    getMyPayoutAccount(user.id),
+    getTokenTotals(),
+    getTokenEarnings("all", page, PAGE_SIZE),
+  ]);
+  const owed = totals.due.amount + totals.on_hold.amount;
 
   return (
     <section className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Payout details</h1>
+        <h1 className="text-2xl font-bold">Payouts</h1>
         <p className="text-muted text-sm">
-          Where Sasta Room sends the booking tokens tenants pay for your listings.
+          Tenants pay the booking token to Sasta Room. We send you the whole token once you mark the
+          tenant as moved in, to the UPI ID or bank account below.
         </p>
       </div>
+
+      <Card>
+        <CardHeader
+          title="Booking tokens"
+          description={
+            owed > 0
+              ? `${formatInr(owed)} on its way to you. ${formatInr(totals.sent.amount)} sent so far.`
+              : `${formatInr(totals.sent.amount)} sent so far.`
+          }
+        />
+        <CardBody>
+          {earnings.rows.length === 0 ? (
+            <p className="text-muted text-sm">
+              No booking tokens yet. They show here once a tenant pays one.
+            </p>
+          ) : (
+            <ul className="divide-border/60 divide-y text-sm">
+              {earnings.rows.map((e) => (
+                <li
+                  key={e.payment_id}
+                  className="flex flex-wrap items-start justify-between gap-2 py-3"
+                >
+                  <span>
+                    <span className="block font-medium">{e.property_title ?? "Your listing"}</span>
+                    <span className="text-muted block text-xs">
+                      {e.bucket === "sent" && e.sent_at
+                        ? `Sent ${formatDateTime(e.sent_at)} · ref ${e.reference}${e.destination ? ` · to ${e.destination}` : ""}`
+                        : e.bucket === "on_hold"
+                          ? "Mark the tenant as moved in on the booking to get this sent."
+                          : e.bucket === "due"
+                            ? "Our team is sending this to you."
+                            : "The booking was closed after the token was paid. Our team will contact you."}
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    <span className="block font-semibold">{formatInr(e.amount)}</span>
+                    <Badge tone={bucketTone[e.bucket]}>{bucketLabel[e.bucket]}</Badge>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Pagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={earnings.total}
+            makeHref={(p) => `/owner/payouts?page=${p}`}
+          />
+        </CardBody>
+      </Card>
+
       {account ? (
         <Card>
-          <CardHeader title="On file" />
+          <CardHeader title="Payout details on file" />
           <CardBody>
             <PayoutSummary account={account} />
           </CardBody>

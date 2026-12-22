@@ -85,6 +85,8 @@ const fallbackSettings: PlatformSettings = {
   auto_approve_listings: false,
   max_photos_per_listing: 10,
   payment_gateway: "paysharp",
+  // Fallback only when the database cannot be read: no new payments then.
+  payments_enabled: false,
   referral_reward_amount: 50,
   referral_min_payout: 500,
   // Fallback only when the database cannot be read: no wallet use then.

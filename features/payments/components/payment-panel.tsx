@@ -103,6 +103,15 @@ export function PaymentPanel({
         bookingStatus === "pending" ? (
           <p className="text-muted">You can pay the token once the owner accepts your request.</p>
         ) : null}
+        {paid && audience === "owner" ? (
+          <p className="text-muted">
+            {bookingStatus === "accepted"
+              ? "Sasta Room sends you this token once you mark the tenant as moved in."
+              : bookingStatus === "active" || bookingStatus === "completed"
+                ? "Sasta Room sends you this token by UPI or bank transfer. See Payouts for its status."
+                : "This booking was closed after the token was paid. Our team will contact you about it."}
+          </p>
+        ) : null}
         {!paid && audience === "owner" && paymentsEnabled && bookingStatus === "accepted" ? (
           <p className="text-muted">Waiting for the tenant to pay the booking token.</p>
         ) : null}

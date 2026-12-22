@@ -6,11 +6,14 @@ import { Pagination } from "@/components/ui/pagination";
 import { StatTile } from "@/components/ui/stat-tile";
 import { PAGE_SIZE } from "@/features/admin/schema";
 import { PaymentGatewayCard } from "@/features/payments/components/payment-gateway-card";
+import { PaymentsSwitchCard } from "@/features/payments/components/payments-switch-card";
 import { getAdminPayments, type PaymentStatus } from "@/features/payments/queries";
 import {
   getActiveGatewayId,
   isGatewayConfigured,
+  missingGatewayKeys,
   paymentsAvailable,
+  readPaymentSettings,
 } from "@/lib/payments/registry";
 import { GATEWAYS, gatewayLabels } from "@/lib/payments/types";
 import { cn } from "@/lib/utils/cn";
@@ -33,10 +36,12 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
   const status = (statuses.includes(raw.status as PaymentStatus) ? raw.status : "all") as
     PaymentStatus | "all";
   const page = Math.max(1, Number(raw.page) || 1);
-  const [{ rows, total, totals }, activeGateway] = await Promise.all([
+  const [{ rows, total, totals }, activeGateway, settings] = await Promise.all([
     getAdminPayments(status, page, PAGE_SIZE),
     getActiveGatewayId().catch(() => null),
+    readPaymentSettings(),
   ]);
+  const gatewayForSwitch = activeGateway ?? "paysharp";
 
   return (
     <section className="space-y-6">
@@ -48,6 +53,11 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
           collected (UPI); the owner is owed the whole token, wallet part included.
         </p>
       </div>
+      <PaymentsSwitchCard
+        enabled={settings?.payments_enabled ?? false}
+        gatewayLabel={gatewayLabels[gatewayForSwitch]}
+        missingKeys={missingGatewayKeys(gatewayForSwitch)}
+      />
       <PaymentGatewayCard
         active={activeGateway}
         options={GATEWAYS.map((id) => ({
@@ -55,7 +65,7 @@ export default async function AdminPaymentsPage({ searchParams }: PageProps<"/ad
           label: gatewayLabels[id],
           configured: isGatewayConfigured(id),
         }))}
-        paymentsEnabled={paymentsAvailable()}
+        paymentsEnabled={settings ? paymentsAvailable(settings) : false}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile

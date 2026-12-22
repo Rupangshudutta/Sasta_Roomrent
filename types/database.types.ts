@@ -207,6 +207,49 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"owner_token_payouts": {
+                  Row: {
+                    "amount": number,"booking_id": string,"destination": string | null,"method": Database["public"]['Enums']["payout_method"] | null,"note": string | null,"owner_id": string,"payment_id": string,"reference": string,"sent_at": string,"sent_by": string | null
+                  }
+                  Insert: {
+                    "amount": number,"booking_id": string,"destination"?: string | null,"method"?: Database["public"]['Enums']["payout_method"] | null,"note"?: string | null,"owner_id": string,"payment_id": string,"reference": string,"sent_at"?: string,"sent_by"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"booking_id"?: string,"destination"?: string | null,"method"?: Database["public"]['Enums']["payout_method"] | null,"note"?: string | null,"owner_id"?: string,"payment_id"?: string,"reference"?: string,"sent_at"?: string,"sent_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "owner_token_payouts_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owner_token_payouts_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owner_token_payouts_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: true
+      referencedRelation: "owner_token_earnings"
+      referencedColumns: ["payment_id"]
+    },{
+      foreignKeyName: "owner_token_payouts_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: true
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owner_token_payouts_sent_by_fkey"
+      columns: ["sent_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"partner_profiles": {
                   Row: {
                     "created_at": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["partner_status"],"updated_at": string,"user_id": string,"work_area": string | null
@@ -278,13 +321,13 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "auto_approve_listings": boolean,"booking_token_amount": number,"commission_rate": number,"id": number,"max_photos_per_listing": number,"office_address": string,"payment_gateway": Database["public"]['Enums']["payment_gateway"],"platform_name": string,"referral_min_payout": number,"referral_reward_amount": number,"support_email": string,"support_phone": string,"updated_at": string,"wallet_enabled": boolean,"wallet_owner_min_withdraw": number,"wallet_owner_withdraw_cap": number,"wallet_seeker_spend_cap": number,"whatsapp_number": string,"working_hours": string
+                    "auto_approve_listings": boolean,"booking_token_amount": number,"commission_rate": number,"id": number,"max_photos_per_listing": number,"office_address": string,"payment_gateway": Database["public"]['Enums']["payment_gateway"],"payments_enabled": boolean,"platform_name": string,"referral_min_payout": number,"referral_reward_amount": number,"support_email": string,"support_phone": string,"updated_at": string,"wallet_enabled": boolean,"wallet_owner_min_withdraw": number,"wallet_owner_withdraw_cap": number,"wallet_seeker_spend_cap": number,"whatsapp_number": string,"working_hours": string
                   }
                   Insert: {
-                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"referral_min_payout"?: number,"referral_reward_amount"?: number,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"wallet_enabled"?: boolean,"wallet_owner_min_withdraw"?: number,"wallet_owner_withdraw_cap"?: number,"wallet_seeker_spend_cap"?: number,"whatsapp_number"?: string,"working_hours"?: string
+                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"payments_enabled"?: boolean,"platform_name"?: string,"referral_min_payout"?: number,"referral_reward_amount"?: number,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"wallet_enabled"?: boolean,"wallet_owner_min_withdraw"?: number,"wallet_owner_withdraw_cap"?: number,"wallet_seeker_spend_cap"?: number,"whatsapp_number"?: string,"working_hours"?: string
                   }
                   Update: {
-                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"platform_name"?: string,"referral_min_payout"?: number,"referral_reward_amount"?: number,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"wallet_enabled"?: boolean,"wallet_owner_min_withdraw"?: number,"wallet_owner_withdraw_cap"?: number,"wallet_seeker_spend_cap"?: number,"whatsapp_number"?: string,"working_hours"?: string
+                    "auto_approve_listings"?: boolean,"booking_token_amount"?: number,"commission_rate"?: number,"id"?: number,"max_photos_per_listing"?: number,"office_address"?: string,"payment_gateway"?: Database["public"]['Enums']["payment_gateway"],"payments_enabled"?: boolean,"platform_name"?: string,"referral_min_payout"?: number,"referral_reward_amount"?: number,"support_email"?: string,"support_phone"?: string,"updated_at"?: string,"wallet_enabled"?: boolean,"wallet_owner_min_withdraw"?: number,"wallet_owner_withdraw_cap"?: number,"wallet_seeker_spend_cap"?: number,"whatsapp_number"?: string,"working_hours"?: string
                   }
                   Relationships: [
                     
@@ -553,6 +596,12 @@ isOneToOne: false
       foreignKeyName: "wallet_entries_payment_id_fkey"
       columns: ["payment_id"]
 isOneToOne: false
+      referencedRelation: "owner_token_earnings"
+      referencedColumns: ["payment_id"]
+    },{
+      foreignKeyName: "wallet_entries_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
       referencedRelation: "payments"
       referencedColumns: ["id"]
     },{
@@ -673,6 +722,31 @@ isOneToOne: false
                          }
                         Relationships: [
                     
+                  ]
+                },"owner_token_earnings": {
+                  Row: {
+                    "amount": number | null,"booking_id": string | null,"booking_status": Database["public"]['Enums']["booking_status"] | null,"bucket": string | null,"destination": string | null,"method": Database["public"]['Enums']["payout_method"] | null,"note": string | null,"owner_id": string | null,"paid_at": string | null,"payment_id": string | null,"payment_status": Database["public"]['Enums']["payment_status"] | null,"property_id": string | null,"property_title": string | null,"reference": string | null,"sent_at": string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bookings_property_id_fkey"
+      columns: ["property_id"]
+isOneToOne: false
+      referencedRelation: "properties"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_payee_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"public_reviews": {
                   Row: {
@@ -806,6 +880,11 @@ isOneToOne: false
                            },
 "notify_user":
 { Args: { "p_body"?: string,"p_href"?: string,"p_title": string,"p_type": Database["public"]['Enums']["notification_type"],"p_user_id": string }; Returns: undefined
+                           },
+"owner_token_totals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bucket": string,"n": number,"total": number
+            }[]
                            },
 "phone_belongs_to_other_account":
 { Args: { "p_email": string,"p_phone": string }; Returns: boolean

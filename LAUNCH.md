@@ -36,7 +36,6 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
 | `NEXT_PUBLIC_SUPABASE_URL`                                                     | ✅       | ✅                | ✅ variable                        | Supabase project URL                                                                                                                                                                                                                                                |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`                                         | ✅       | ✅                | ✅ variable                        | Anon key; safe in the browser, RLS applies                                                                                                                                                                                                                          |
 | `SUPABASE_SECRET_KEY`                                                          | —        | ✅                | —                                  | Service role, in `lib/supabase/admin.ts` (webhook, payments, emails, and since migration 0023 the rate limiter and view counter: add it **before** running Database migrate) and on Auth calls only in `lib/supabase/auth-ip-forwarding.ts` (must be `sb_secret_…`) |
-| `PAYMENTS_ENABLED`                                                             | —        | ✅ `false`        | —                                  | Master switch for the booking-token flow (until KYC)                                                                                                                                                                                                                |
 | `SUPABASE_TIMING_LOG`                                                          | —        | optional `true`   | —                                  | Diagnostics: one `db.call` log line per Supabase query with its duration (default off)                                                                                                                                                                              |
 | `PAYSHARP_API_BASE_URL`, `PAYSHARP_API_TOKEN`                                  | —        | ✅                | —                                  | Paysharp UPI orders, status checks, UPI ID checks for owner payouts (base URL from Paysharp; sandbox and live differ)                                                                                                                                               |
 | `PAYSHARP_WEBHOOK_TOKEN`                                                       | —        | ✅                | —                                  | Random 24+ characters; goes in the Paysharp webhook URL because Paysharp does not sign webhooks                                                                                                                                                                     |
@@ -115,9 +114,14 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
      `ZohoPay.payments.CREATE,ZohoPay.payments.READ,ZohoPay.refunds.READ` (sandbox: `ZohoPaySandbox.*`),
      exchange the code for a refresh token, add the `ZOHO_*` secrets, and add a webhook to
      `WORKER_URL/api/payments/webhook/zoho` for `payment.succeeded`, `payment.failed`, `refund.succeeded`.
-   - Add `PAYOUT_DATA_KEY` before owners can save bank accounts. Run the Database migrate workflow for
-     migration 0031, flip `PAYMENTS_ENABLED=true`, redeploy, pick the gateway in Admin → Payments, and test
-     with each gateway's sandbox before switching to live keys after KYC.
+   - Add `PAYOUT_DATA_KEY` before owners can save bank accounts. Pick the gateway in Admin → Payments,
+     then press **Switch payments on** there (it refuses while that gateway's keys are missing and names
+     them). Test with each gateway's sandbox before switching to live keys after KYC. The old
+     `PAYMENTS_ENABLED` variable is no longer read (issue #61); delete it from the Worker.
+   - **Paying owners**: tenants pay the token to Sasta Room. Admin → Owner payouts lists each token as
+     To send (tenant moved in), On hold (not moved in yet), Needs a decision (booking closed after
+     paying) or Sent. Send the owner the whole token by UPI or bank transfer from Sasta Room's account,
+     then record the UTR with **Mark as sent**; the owner is notified and sees it on their Payouts page.
 5. **Email**: verify your sending domain in Resend, set `EMAIL_FROM="Sasta Room <no-reply@yourdomain>"`.
    Until then emails are skipped and logged as `email.skipped`.
 6. **Region / latency**: the Supabase project runs in Mumbai (`ap-south-1`, `tvpumxjbruwoimjsnlas`; moved
@@ -204,7 +208,7 @@ health, search, sitemap and security headers. A failing health check returns 503
   (or `npx wrangler rollback`). Instant.
 - **Database**: migrations are forward-only. Write a new migration that reverses the change; never edit an
   applied file. Data-destructive migrations must ship with the reversing migration prepared in the same PR.
-- **Payments**: set `PAYMENTS_ENABLED=false` and redeploy. Existing `created` orders simply expire at the gateway. To move off a failing gateway without
+- **Payments**: press **Switch payments off** in Admin → Payments (no redeploy). Open orders are still confirmed, and unpaid ones expire at the gateway. To move off a failing gateway without
   stopping payments, switch it in Admin → Payments instead; open orders keep reconciling on their own gateway.
 
 ## 5. Day-one playbook

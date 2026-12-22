@@ -69,7 +69,7 @@ export const dashboardNav: Record<UserRole, { areaLabel: string; items: readonly
       { href: "/admin/users", label: "Users", Icon: Users },
       { href: "/admin/messages", label: "Contact inbox", Icon: Inbox },
       { href: "/admin/payments", label: "Payments", Icon: CreditCard },
-      { href: "/admin/payouts", label: "Payout details", Icon: Landmark },
+      { href: "/admin/payouts", label: "Owner payouts", Icon: Landmark },
       { href: "/admin/partners", label: "Partners", Icon: Handshake },
       { href: "/admin/referrals", label: "Referrals", Icon: BadgeIndianRupee },
       { href: "/admin/wallets", label: "Wallets", Icon: Wallet },

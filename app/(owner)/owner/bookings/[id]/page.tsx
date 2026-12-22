@@ -6,7 +6,7 @@ import { BookingDetail } from "@/features/bookings/components/booking-detail";
 import { getPlatformSettings } from "@/features/catalog/queries";
 import { PaymentPanel } from "@/features/payments/components/payment-panel";
 import { getPaymentsForBooking } from "@/features/payments/queries";
-import { paymentsAvailable } from "@/lib/payments/registry";
+import { paymentsAvailableNow } from "@/lib/payments/registry";
 import { getBookingById, getBookingContacts, getPartyNames } from "@/features/bookings/queries";
 
 export const metadata: Metadata = { title: "Booking request" };
@@ -17,11 +17,12 @@ export default async function OwnerBookingDetailPage({
   const { id } = await params;
   const booking = await getBookingById(id);
   if (!booking) notFound();
-  const [names, contacts, payments, settings] = await Promise.all([
+  const [names, contacts, payments, settings, paymentsOn] = await Promise.all([
     getPartyNames([booking.id]),
     getBookingContacts(booking.id),
     getPaymentsForBooking(booking.id),
     getPlatformSettings(),
+    paymentsAvailableNow(),
   ]);
 
   return (
@@ -43,7 +44,7 @@ export default async function OwnerBookingDetailPage({
         bookingStatus={booking.status}
         audience="owner"
         payments={payments}
-        paymentsEnabled={paymentsAvailable()}
+        paymentsEnabled={paymentsOn}
         tokenAmount={Number(settings.booking_token_amount)}
       />
     </section>

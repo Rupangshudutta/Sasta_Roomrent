@@ -63,7 +63,6 @@ const serverSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
   NOTIFY_EMAIL: z.email().optional(),
-  PAYMENTS_ENABLED: booleanFromString,
   // Logs one line per Supabase call with its duration (lib/supabase/timed-fetch.ts).
   SUPABASE_TIMING_LOG: booleanFromString,
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

@@ -24,7 +24,7 @@
   "images": {
     "binding": "IMAGES",
   },
-  // Run the worker near the database (Supabase, Tokyo) instead of near each visitor when that
+  // Run the worker near the database (Supabase, Mumbai) instead of near each visitor when that
   // is faster overall; every page does several queries.
   "placement": { "mode": "smart" },
   // `scheduled()` in worker.ts: 00:00 UTC daily (Supabase keep-alive, rate-limit purge) and

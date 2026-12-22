@@ -1,5 +1,9 @@
 # Database latency & Supabase Advisor remediation plan
 
+**Update (2026-12-22): done.** PR #16 is merged and migrations 0021–0025 are live; Phase 4 (the move
+to Mumbai) was completed on 2026-12-20. The live project is now `tvpumxjbruwoimjsnlas` and the
+remaining Advisor items are tracked in issue #56. The rest of this page is the plan as written.
+
 Status (2026-12-08): Phases 0–3 are implemented on branch `fix/db-advisor-phase1` (PR #16), with
 migrations `0021`–`0025`, SQL tests `110`–`130` and unit tests. **Nothing is applied to production
 until the PR is merged and the Database migrate workflow runs.** Phase 4 (move to Mumbai) is a

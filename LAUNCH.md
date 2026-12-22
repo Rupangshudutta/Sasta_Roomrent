@@ -2,6 +2,30 @@
 
 Everything an operator needs to take `Rupangshu-Dev` to production and run day one.
 Secrets are never written here or in chat: they go straight into GitHub and Cloudflare.
+For what the app does and how the code is laid out, see [`README.md`](./README.md).
+
+## 0. Still to do before launch (end of December 2026)
+
+State on 2026-12-22. Tick these off here as they are done.
+
+- [ ] **Supabase Auth settings on the Mumbai project** (section 2, step 1): custom SMTP, email rate
+      limit, "Confirm signup" template, "Confirm email" on, IP address forwarding. The region move made a
+      new project, so check each one there even if it was set on Tokyo.
+- [ ] **Payments** (section 2, step 4): add the Paysharp keys, `PAYSHARP_WEBHOOK_TOKEN` and
+      `PAYOUT_DATA_KEY` as Worker secrets, pick Paysharp in Admin → Payments and press **Switch payments
+      on** there. Until then tenants see no pay button and the owner payout form offers UPI only.
+- [ ] **A real Paysharp sandbox payment** end to end (order, UPI app or QR, webhook, `paid` in Admin →
+      Payments, a refund). Ask Paysharp whether webhooks are signed; today the URL token is the only check.
+- [ ] **Owner payouts** (issue #61): the admin sends each token by hand, then records the UTR in Admin →
+      Owner payouts. Confirm the rules: the owner gets the whole token, due once the tenant moves in.
+- [ ] **Signed-in flows on the live site**: the partner, wallet and account-settings flows have been
+      tested end to end locally only. Sign in as each role on the live site once.
+- [ ] **Supabase plan** for 1 lakh+ users (issue #22) and the Mumbai Advisor review (issue #56).
+- [ ] **Tokyo project** (`zwnfcvpqxdnvdqrdihed`): kept as a fallback since the 2026-12-20 switch. Delete
+      it from the dashboard after a quiet week, and then the GitHub secret `OLD_SUPABASE_DB_PASSWORD`.
+- [ ] **Custom domain** when ready (section 2, step 8).
+- [ ] Known scale limits to revisit after launch: some per-user lists are not paged, and the sitemap
+      stops at 5,000 listings (`app/sitemap.ts`).
 
 ## 1. Environment matrix
 
@@ -96,8 +120,13 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
 2. **Migrations**: add the `SUPABASE_DB_PASSWORD` secret above, then run the `db-migrate` workflow
    (Actions → Database migrate → Run workflow). It applies `supabase/migrations/*` and the seed.
    The workflow is manual only: merging a migration does not apply it. Run the workflow (or apply
-   the file by hand and record it in `supabase_migrations.schema_migrations`) before or right after
-   merging code that needs it.
+   the file by hand and record it in `supabase_migrations.schema_migrations`) before merging code
+   that needs it: since every merge into `Rupangshu-Dev` deploys, the order is **migrate on the PR
+   branch first, then merge**.
+   Rules for a new migration: grant every new table explicitly to `anon` / `authenticated` as needed
+   (the Mumbai project no longer does it by itself; `service_role` is covered by migration 0037's
+   default privileges); make it safe over existing rows (CI runs `scripts/db/upgrade-test.sh`); and never
+   edit a file that has already been applied.
 3. **Admin account**: register normally with the admin's email, then run
    `scripts/db/promote-admin.sh <email>` against the production database (needs the DB password locally).
    Sign-up can never choose the admin role.
@@ -114,14 +143,18 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
      `ZohoPay.payments.CREATE,ZohoPay.payments.READ,ZohoPay.refunds.READ` (sandbox: `ZohoPaySandbox.*`),
      exchange the code for a refresh token, add the `ZOHO_*` secrets, and add a webhook to
      `WORKER_URL/api/payments/webhook/zoho` for `payment.succeeded`, `payment.failed`, `refund.succeeded`.
-   - Add `PAYOUT_DATA_KEY` before owners can save bank accounts. Pick the gateway in Admin → Payments,
-     then press **Switch payments on** there (it refuses while that gateway's keys are missing and names
-     them). Test with each gateway's sandbox before switching to live keys after KYC. The old
-     `PAYMENTS_ENABLED` variable is no longer read (issue #61); delete it from the Worker.
-   - **Paying owners**: tenants pay the token to Sasta Room. Admin → Owner payouts lists each token as
-     To send (tenant moved in), On hold (not moved in yet), Needs a decision (booking closed after
-     paying) or Sent. Send the owner the whole token by UPI or bank transfer from Sasta Room's account,
-     then record the UTR with **Mark as sent**; the owner is notified and sees it on their Payouts page.
+   - Add `PAYOUT_DATA_KEY` before owners can save bank accounts (migration 0031 is already live). Pick
+     the gateway in Admin → Payments, then press **Switch payments on** there. It refuses while that
+     gateway is missing a key and names the missing ones. The pay button also needs a working
+     `SUPABASE_SECRET_KEY` (`paymentsAvailable()` in `lib/payments/registry.ts`). Test with each
+     gateway's sandbox before switching to live keys after KYC. The old `PAYMENTS_ENABLED` variable is
+     no longer read (issue #61); delete it from the Worker.
+   - Money flow: the tenant pays the booking token (`platform_settings.booking_token_amount`, default
+     ₹499, change it in SQL) into Sasta Room's gateway account after the owner accepts. Admin → Owner
+     payouts lists each paid token as To send (owner marked the tenant as moved in), On hold (not moved
+     in yet), Needs a decision (booking closed after paying) or Sent. Send the owner the whole token by
+     UPI or bank transfer from Sasta Room's account, then record the UTR with **Mark as sent**; the owner
+     is notified and sees it on their Payouts page. `commission_rate` is not used yet.
 5. **Email**: verify your sending domain in Resend, set `EMAIL_FROM="Sasta Room <no-reply@yourdomain>"`.
    Until then emails are skipped and logged as `email.skipped`.
 6. **Region / latency**: the Supabase project runs in Mumbai (`ap-south-1`, `tvpumxjbruwoimjsnlas`; moved
@@ -129,7 +162,7 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
    Smart Placement, so Cloudflare runs the worker near the database when that is faster than running it
    near the visitor. Check Workers → sasta-roomrent → Metrics → Placement after a day of traffic.
    Measured 2026-11-20: Placement stays `local-SIN` and each query costs 0.3–0.45 s of network time, so
-   so the project moved to Mumbai: [docs/supabase-region-move.md](docs/supabase-region-move.md).
+   the project moved to Mumbai: [docs/supabase-region-move.md](docs/supabase-region-move.md).
 7. **Cloudflare Worker** (`sasta-roomrent`, Workers Builds connected to this repo):
    - Settings → Builds → **Production** (branch `Rupangshu-Dev`, later `main`, section 3): build command
      **`npm run build`** (required), deploy command `npx wrangler deploy`, root `/` (set 2026-11-19).
@@ -173,34 +206,48 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
    project `sastaroomrent` was deleted the same day, so `sastaroomrent.netlify.app` now returns 404. Its
    five variables were public values or flags that already existed on the Worker, and it had no forms.
 
-### Current state of the live database (2026-10-02)
+### Current state of the live system (2026-12-22)
 
-- Migrations 0001-0020 applied and recorded in `supabase_migrations.schema_migrations`, so
-  `db-migrate.yml` will only apply newer files.
-- Admin account: `admin@sastaroomrent.netlify.app` (password handed over privately; change it
-  after first sign-in from the admin profile). This mailbox does not receive mail, so add your
-  own address as a second admin before relying on password reset.
-- 56 sample listings with photos: see `supabase/demo/README.md`, removable with
-  `scripts/db/remove-demo-data.sql`.
-- 2026-10-22 18:07 → 2026-10-23 11:15 UTC: the free-tier project was paused for inactivity and every
-  sign-in and sign-up failed until it was restored by hand. Nothing kept it busy: `smoke.yml` is not
-  on the default branch (`main`), and GitHub only runs schedules from there. The keep-alive function
-  (step 7) covers this now with a Cloudflare Cron Trigger.
-- 2026-10-23: the first form sign-up (a tenant) was created, but the built-in sender's confirmation
-  email never arrived. 2026-10-24: decided to turn email confirmation off (step 1); that account was
-  confirmed by hand. Accounts created while confirmation is on stay unconfirmed until confirmed the same way
-  (`update auth.users set email_confirmed_at = now() where id = …`).
-- Migration 0019 (owner experience from sign-up) applied 2026-10-23.
+- **Database**: Supabase project `tvpumxjbruwoimjsnlas` in Mumbai, session pooler
+  `aws-0-ap-south-1.pooler.supabase.com`. Migrations 0001–0038 applied; Database migrate targets it.
+  The old Tokyo project `zwnfcvpqxdnvdqrdihed` is untouched and kept as a fallback (section 0).
+- **Worker**: `sasta-roomrent`, deployed from `Rupangshu-Dev` by Workers Builds. Production smoke runs
+  every 6 hours from the default branch (`Rupangshu-Dev`).
+- **Payments**: off when last checked (no Paysharp keys or `PAYOUT_DATA_KEY` on the Worker), so there is
+  no pay button and the payout form offers UPI only. `/api/health` shows the current state.
+- **Sample data**: 56 sample listings with photos, see `supabase/demo/README.md`; remove them before or
+  soon after launch with `scripts/db/remove-demo-data.sql`.
+- **Admin accounts**: promoted with `scripts/db/promote-admin.sh`. Keep at least one admin on a mailbox
+  that receives mail, so password reset works.
+
+History worth knowing:
+
+- 2026-10-22 → 23: the free-tier project paused for inactivity and every sign-in failed until it was
+  restored by hand. The daily keep-alive Cron Trigger (step 7) prevents this now.
+- 2026-10-24 → 12-18: email confirmation was off; it is on again since issue #24. Accounts created while
+  it was off are confirmed and are never touched by the hourly clean-up.
+- 2026-12-20: moved from Tokyo to Mumbai (issue #48, [docs/supabase-region-move.md](docs/supabase-region-move.md)).
+- 2026-12-21: the Mumbai project did not grant tables to `service_role`, so the secret key got 403
+  (issue #58); fixed by migration 0037, and Production smoke now fails when that check fails.
 
 ## 3. Release procedure
+
+**Today the production branch is `Rupangshu-Dev`**, so every merge into it deploys the live site:
+
+1. Work on a branch, open a PR into `Rupangshu-Dev`, wait for CI (quality, database, build + e2e).
+2. If the PR adds a migration: run Actions → Database migrate on the PR branch first.
+3. Squash-merge. Workers Builds builds and deploys (Workers & Pages → sasta-roomrent → Deployments).
+4. Run Actions → Production smoke (it also runs every 6 hours). It checks `/api/health` (including the
+   secret-key database check), anonymous search, sitemap, robots and security headers. A failing health
+   check returns 503 and names the capability.
+
+Later, to release from `main` instead, change the Production branch in Workers Builds (step 7) and
+release with:
 
 ```
 # on Rupangshu-Dev with CI green
 git fetch origin && git checkout main && git merge --ff-only origin/Rupangshu-Dev && git push origin main
 ```
-
-Cloudflare Workers Builds deploys the production branch (step 7); the `Production smoke` workflow (Actions → run manually, or every 6 hours) probes
-health, search, sitemap and security headers. A failing health check returns 503 and names the capability.
 
 ## 4. Rollback
 
@@ -227,6 +274,12 @@ health, search, sitemap and security headers. A failing health check returns 503
 | `Failed to find Server Action "…"` (POST 404, `UnrecognizedActionError` in the browser)      | Worker logs                                             | A tab opened before a deploy posted an action id the new build does not have; expected without skew protection (step 7); the user reloads |
 | Listing stuck in `pending`                                                                   | `/admin/listings`                                       | Admin approves/rejects; owner is notified and emailed                                                                                     |
 | User locked out                                                                              | `/admin/users`                                          | Reactivate via the row action (audited)                                                                                                   |
+| Partner waiting for approval                                                                 | `/admin/partners`                                       | Approve or reject; only an approved partner can add owner leads                                                                           |
+| Referral reward pending                                                                      | `/admin/referrals`                                      | Approve or reject; approved rewards go to the referrer's wallet                                                                           |
+| Wallet withdrawal requested                                                                  | `/admin/wallets`                                        | Pay it by hand to the details in `/admin/payouts`, then mark it paid with the bank or UPI reference                                       |
+| Booking token paid                                                                           | `/admin/payments`                                       | Pay the owner by hand to the details in `/admin/payouts`; the app does not record this payout yet                                         |
+| `wallet.holds_released`, `auth.pending_released`                                             | Worker logs (hourly cron)                               | Normal: stale wallet holds given back, sign-ups unconfirmed for 24 h removed                                                              |
+| `wallet.hold_release skipped` / `failed`                                                     | Worker logs (hourly cron)                               | `SUPABASE_SECRET_KEY` missing or refused; wallet parts of abandoned orders stay held until fixed                                          |
 
 Housekeeping: the daily Cron Trigger in `worker.ts` calls `purge_rate_limits()` to drop rate-limit windows
 untouched for a day (needs `SUPABASE_SECRET_KEY`). Check Worker logs for `rate_limit.purged`; a
@@ -234,11 +287,18 @@ untouched for a day (needs `SUPABASE_SECRET_KEY`). Check Worker logs for `rate_l
 
 ## 6. Security posture (summary)
 
-- Authorization in Postgres: RLS on every table, column-level update grants, SECURITY DEFINER RPCs that
-  re-check `is_admin()`. Tested in `supabase/tests/*.sql` on every CI run.
+- Authorization in Postgres: RLS on every table, column-level update grants, 17 SECURITY DEFINER RPCs that
+  check the caller themselves (`is_admin()` or the row owner; the list is pinned by
+  `supabase/tests/200_advisor_rpc_guards.sql`). Tested in `supabase/tests/*.sql` on every CI run.
+- New tables are not granted to API roles automatically on the Mumbai project: each migration grants
+  them explicitly (`service_role` through migration 0037's default privileges).
+- Supabase returns at most 1,000 rows per request: counts and sums use `count` head queries or Postgres
+  aggregates (migration 0035), never rows loaded into JavaScript.
 - Service-role key only in `lib/supabase/admin.ts` behind `server-only`; CI scans the client bundle for secret values.
-- Rate limits (Postgres fixed window, hashed IP or user id) on register, login, password reset, contact,
-  booking requests and payment orders.
+- Rate limits (Postgres fixed window, hashed IP, email or user id) on register, login, password reset,
+  confirmation resend, contact, booking requests, payment orders and status checks, payout details,
+  password change, account deletion, phone change, partner leads and wallet withdrawals
+  (`lib/security/rate-limit.rules.ts`). Supabase Auth's own limits apply per visitor through IP forwarding.
 - Security headers via `next.config.ts` + `public/_headers`: HSTS preload, CSP (self + Cashfree SDK + Zoho widget), `frame-ancestors 'none'`, nosniff.
 - Payments: a status changes only after the gateway's own API confirms it (webhooks and the browser only
   trigger a check); Cashfree and Zoho webhook signatures verified in constant time; webhooks idempotent per

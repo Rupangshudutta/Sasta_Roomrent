@@ -1,7 +1,7 @@
 # Sasta Room — engineering conventions
 
 Broker-free long-term room rental marketplace (India). Next.js 16 App Router + TypeScript +
-Tailwind v4 + Supabase (Postgres/Auth/Storage, RLS) + Paysharp / Cashfree / Zoho Payments (feature-flagged, admin picks one) + Cloudflare Workers
+Tailwind v4 + Supabase (Postgres/Auth/Storage, RLS) + Paysharp / Cashfree / Zoho Payments (admin switches payments on and picks one in Admin > Payments) + Cloudflare Workers
 (via `@opennextjs/cloudflare`).
 The full plan lives in the approved rebuild plan; the hand-written prototype we port from is in
 `docs/prototype/` (reference only, never served).
@@ -32,6 +32,11 @@ The full plan lives in the approved rebuild plan; the hand-written prototype we 
   DB tables or `lib/config`, never in components.
 - Money: `numeric(10,2)` INR. Time: `timestamptz`, displayed in `Asia/Kolkata`.
 - Emails are best-effort: a failed email never fails the user's request.
+- Supabase returns at most 1,000 rows per request: never count or sum by loading rows in JS; use a
+  `count: "exact", head: true` query or a Postgres aggregate RPC (migration 0035).
+- Migrations: the Mumbai project does not grant new tables to API roles by itself, so grant each new
+  table to `anon` / `authenticated` explicitly (`service_role` is covered by 0037's default privileges).
+  Migrations are applied only by the manual Database migrate workflow, before the PR is merged.
 - Hosting is Cloudflare Workers (OpenNext). Node runtime only: never `export const runtime = "edge"`.
   `proxy.ts` runs as OpenNext's Node middleware (experimental upstream; covered by the smoke test).
   Production builds stay on `next build --webpack` (the Netlify-era Turbopack packaging bug,

@@ -24,6 +24,7 @@ import {
 } from "@/features/search/queries";
 import { getCurrentUser } from "@/lib/auth/session";
 import { furnishingLabels, genderPreferenceLabels, propertyTypeLabels } from "@/lib/config/site";
+import { areaUrl, exactLocationUrl } from "@/lib/maps";
 import { primaryPhotoPath, propertyPhotoUrl } from "@/lib/supabase/storage";
 import { formatDate, formatInr } from "@/lib/utils/format";
 import { isUuid } from "@/lib/utils/uuid";
@@ -136,8 +137,24 @@ export default async function ListingDetailPage({ params }: PageProps<"/properti
                 {listing.views_count} views
               </span>
             </p>
-            <p className="text-muted mt-1 text-xs">
-              The exact address is shared with you once the owner accepts your request.
+            <p className="text-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <a
+                href={areaUrl([
+                  listing.locality,
+                  listing.city?.name,
+                  listing.state,
+                  listing.pincode,
+                ])}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="text-primary inline-flex items-center gap-1 font-medium hover:underline"
+              >
+                <MapPin className="h-3.5 w-3.5" aria-hidden /> View the area on Google Maps
+              </a>
+              <span>
+                The exact address{exactLocationUrl(listing) ? " and map pin are" : " is"} shared
+                with you once the owner accepts your request.
+              </span>
             </p>
           </section>
 

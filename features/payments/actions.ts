@@ -17,10 +17,12 @@ import {
   getActiveGatewayId,
   getGateway,
   isGatewayConfigured,
-  paymentsAvailable,
+  missingGatewayKeys,
+  paymentsAvailableNow,
 } from "@/lib/payments/registry";
 import {
   gatewayLabels,
+  isGatewayId,
   newOrderReference,
   type CheckoutHandle,
   type ClientCheckout,
@@ -31,10 +33,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PUBLIC_DATA_TAG } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 
-import { checkPaymentSchema, createOrderSchema, paymentGatewaySchema } from "./schema";
+import {
+  checkPaymentSchema,
+  createOrderSchema,
+  paymentGatewaySchema,
+  paymentsSwitchSchema,
+} from "./schema";
 
 /**
- * Booking token flow (feature-flagged), the same for every gateway:
+ * Booking token flow (switched on by an admin, issue #61), the same for every gateway:
  *  1. createBookingTokenOrderAction: the tenant of an ACCEPTED booking asks to pay. We write
  *     the `payments` row first (status=created, the admin's chosen gateway), then open the
  *     order at the gateway and store the browser handle (session id / UPI link / QR).
@@ -90,7 +97,8 @@ export async function createBookingTokenOrderAction(input: {
   device: "mobile" | "desktop";
   useWallet?: boolean;
 }): Promise<ActionResult<CreateOrderData>> {
-  if (!paymentsAvailable()) return fail("forbidden", "Online payments are not available yet.");
+  if (!(await paymentsAvailableNow()))
+    return fail("forbidden", "Online payments are not available yet.");
   const parsed = createOrderSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
   const { bookingId, device, useWallet } = parsed.data;
@@ -311,7 +319,8 @@ async function bookingTokenPaid(bookingId: string): Promise<boolean> {
 export async function checkPaymentStatusAction(input: {
   paymentId: string;
 }): Promise<ActionResult<{ status: PaymentStatusValue }>> {
-  if (!paymentsAvailable()) return fail("forbidden", "Online payments are not available.");
+  // Not gated by the admin switch: an order opened before payments were switched off must
+  // still be confirmed for the tenant. The payment's own gateway needs its keys.
   const parsed = checkPaymentSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
   const user = await getCurrentUser();
@@ -327,6 +336,8 @@ export async function checkPaymentStatusAction(input: {
     .eq("id", parsed.data.paymentId)
     .maybeSingle();
   if (!payment || payment.payer_id !== user.id) return fail("not_found", "Payment not found.");
+  if (!isGatewayId(payment.gateway) || !isGatewayConfigured(payment.gateway))
+    return fail("upstream", "Could not check the payment just now. Please try again later.");
   if (payment.status === "failed" && (await bookingTokenPaid(payment.booking_id)))
     // This order was closed because another one for the booking was paid (a second tab or
     // device). For the tenant the token is paid, so say that rather than "failed".
@@ -392,4 +403,63 @@ export async function setPaymentGatewayAction(
   invalidateSharedCache(PUBLIC_DATA_TAG);
   revalidatePath("/admin/payments");
   return ok({ gateway }, `New payments now use ${gatewayLabels[gateway]}.`);
+}
+
+/**
+ * Admin: switch online payments on or off (platform_settings.payments_enabled, issue #61).
+ * Off stops new orders at once; orders already open are still confirmed. On is refused while
+ * the chosen gateway has no keys, and the message names the missing ones.
+ */
+export async function setPaymentsEnabledAction(
+  _prev: ActionResult<{ enabled: boolean }> | undefined,
+  formData: FormData,
+): Promise<ActionResult<{ enabled: boolean }>> {
+  const user = await getCurrentUser();
+  if (!user) return fail("unauthenticated", "Please sign in again.");
+  if (user.role !== "admin") return fail("forbidden", "Admins only.");
+  const parsed = paymentsSwitchSchema.safeParse({ enabled: formData.get("enabled") });
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { enabled } = parsed.data;
+
+  if (enabled) {
+    let gateway: GatewayId;
+    try {
+      gateway = await getActiveGatewayId();
+    } catch {
+      return fail("upstream", "Could not read the payment settings. Please try again.");
+    }
+    if (!isGatewayConfigured(gateway))
+      return fail(
+        "validation",
+        `${gatewayLabels[gateway]} is missing ${missingGatewayKeys(gateway).join(", ")} on the server. Add them as Worker secrets first, then switch payments on.`,
+      );
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("platform_settings")
+    .update({ payments_enabled: enabled })
+    .eq("id", 1)
+    .select("payments_enabled");
+  if (error || !data?.length) {
+    logger.error("payments.set_enabled failed", { code: error?.code ?? "no_row" });
+    return fail("upstream", "Could not save the switch. Please try again.");
+  }
+  await createAdminClient().from("audit_log").insert({
+    actor_id: user.id,
+    action: "payments.set_enabled",
+    entity: "platform_settings",
+    entity_id: "1",
+    details: { enabled },
+  });
+  invalidateSharedCache(PUBLIC_DATA_TAG);
+  revalidatePath("/admin/payments");
+  revalidatePath("/dashboard/bookings", "layout");
+  revalidatePath("/owner/bookings", "layout");
+  return ok(
+    { enabled },
+    enabled
+      ? "Online payments are on. Room seekers now see the pay button on accepted bookings."
+      : "Online payments are off. No new payments can start; open ones are still confirmed.",
+  );
 }

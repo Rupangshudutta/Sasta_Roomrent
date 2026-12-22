@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { payoutDetailsSchema } from "./schema";
+import {
+  defaultCommissionSchema,
+  markTokenSentSchema,
+  ownerCommissionSchema,
+  payoutDetailsSchema,
+} from "./schema";
 
 describe("payoutDetailsSchema", () => {
   it("accepts a bank account, dropping spaces and upper-casing the IFSC", () => {
@@ -65,5 +70,41 @@ describe("payoutDetailsSchema", () => {
         cardNumber: "4111111111111111",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("markTokenSentSchema", () => {
+  const paymentId = "6f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f";
+
+  it("trims the reference and drops an empty note", () => {
+    const parsed = markTokenSentSchema.parse({ paymentId, reference: "  UTR1234567 ", note: "" });
+    expect(parsed).toEqual({ paymentId, reference: "UTR1234567", note: undefined });
+  });
+
+  it("refuses a missing or too short reference", () => {
+    expect(markTokenSentSchema.safeParse({ paymentId, reference: "ab" }).success).toBe(false);
+    expect(markTokenSentSchema.safeParse({ paymentId }).success).toBe(false);
+  });
+
+  it("refuses a payment id that is not a uuid", () => {
+    expect(markTokenSentSchema.safeParse({ paymentId: "1", reference: "UTR1234567" }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("commission schemas", () => {
+  const ownerId = "6f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f";
+
+  it("an empty rate means 'back to the default'", () => {
+    expect(ownerCommissionSchema.parse({ ownerId, rate: "  " }).rate).toBeNull();
+    expect(ownerCommissionSchema.parse({ ownerId }).rate).toBeNull();
+  });
+
+  it("parses 5 and 7.5, refuses 100, negatives, three decimals and words", () => {
+    expect(ownerCommissionSchema.parse({ ownerId, rate: "5" }).rate).toBe(5);
+    expect(defaultCommissionSchema.parse({ rate: "7.5" }).rate).toBe(7.5);
+    for (const rate of ["100", "-1", "2.125", "ten"])
+      expect(defaultCommissionSchema.safeParse({ rate }).success).toBe(false);
   });
 });

@@ -26,6 +26,8 @@ import { createListingAction, updateListingAction, type ListingSaveResult } from
 import { listingFormSchema, OTHER_CITY, photoRules } from "../schema";
 import { photoFileError, uploadListingPhotos } from "../upload-photo";
 
+import { MapLocationField } from "./map-location-field";
+
 type ListingFormProps = {
   cities: City[];
   amenities: Amenity[];
@@ -369,6 +371,20 @@ export function ListingForm({
             defaultValue={listing?.pincode}
             placeholder="560034"
             errors={errors?.pincode}
+          />
+          <MapLocationField
+            defaultUrl={listing?.map_url ?? null}
+            defaultLatitude={
+              listing?.latitude === null || listing?.latitude === undefined
+                ? null
+                : Number(listing.latitude)
+            }
+            defaultLongitude={
+              listing?.longitude === null || listing?.longitude === undefined
+                ? null
+                : Number(listing.longitude)
+            }
+            errors={errors?.mapUrl}
           />
         </CardBody>
       </Card>

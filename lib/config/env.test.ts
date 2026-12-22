@@ -35,13 +35,17 @@ describe("parsePublicEnv", () => {
 });
 
 describe("parseServerEnv", () => {
-  it("defaults PAYMENTS_ENABLED to false and parses the string 'true'", () => {
-    expect(parseServerEnv({}).PAYMENTS_ENABLED).toBe(false);
-    expect(parseServerEnv({ PAYMENTS_ENABLED: "true" }).PAYMENTS_ENABLED).toBe(true);
+  it("defaults boolean flags to false and parses the string 'true'", () => {
+    expect(parseServerEnv({}).SUPABASE_TIMING_LOG).toBe(false);
+    expect(parseServerEnv({ SUPABASE_TIMING_LOG: "true" }).SUPABASE_TIMING_LOG).toBe(true);
   });
 
   it("rejects non-boolean flag values instead of silently treating them as false", () => {
-    expect(() => parseServerEnv({ PAYMENTS_ENABLED: "yes" })).toThrow(EnvValidationError);
+    expect(() => parseServerEnv({ SUPABASE_TIMING_LOG: "yes" })).toThrow(EnvValidationError);
+  });
+
+  it("ignores the retired PAYMENTS_ENABLED variable (payments are switched in Admin, issue #61)", () => {
+    expect(parseServerEnv({ PAYMENTS_ENABLED: "true" })).not.toHaveProperty("PAYMENTS_ENABLED");
   });
 });
 

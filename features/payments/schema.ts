@@ -12,3 +12,7 @@ export const createOrderSchema = z.object({
 export const checkPaymentSchema = z.object({ paymentId: z.uuid() });
 
 export const paymentGatewaySchema = z.object({ gateway: z.enum(GATEWAYS) });
+
+export const paymentsSwitchSchema = z.object({
+  enabled: z.enum(["on", "off"]).transform((v) => v === "on"),
+});

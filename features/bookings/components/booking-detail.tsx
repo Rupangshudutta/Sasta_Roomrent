@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import type { BookingContact, BookingWithProperty, PartyNames } from "@/features/bookings/queries";
 import { propertyTypeLabels } from "@/lib/config/site";
+import { areaUrl, exactLocationUrl } from "@/lib/maps";
 import { primaryPhotoPath, propertyPhotoUrl } from "@/lib/supabase/storage";
 import { formatDate, formatDateTime, formatInr } from "@/lib/utils/format";
 
@@ -188,6 +189,41 @@ export function BookingDetail({ booking, names, contacts, audience }: Props) {
                   >
                     WhatsApp
                   </a>
+                ) : null}
+                {audience === "tenant" && booking.property ? (
+                  <div className="border-border/60 space-y-1 border-t pt-3">
+                    <p className="flex items-start gap-2">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                      <span className="wrap-anywhere">
+                        {[
+                          booking.property.address_line1,
+                          booking.property.address_line2,
+                          booking.property.locality,
+                          booking.property.city?.name,
+                          booking.property.state,
+                          booking.property.pincode,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </span>
+                    </p>
+                    <a
+                      href={
+                        exactLocationUrl(booking.property) ??
+                        areaUrl([
+                          booking.property.address_line1,
+                          booking.property.locality,
+                          booking.property.city?.name,
+                          booking.property.pincode,
+                        ])
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline"
+                    >
+                      Open in Google Maps
+                    </a>
+                  </div>
                 ) : null}
                 <p className="text-muted text-xs">
                   Use these details only to arrange this tenancy. Never pay a deposit before

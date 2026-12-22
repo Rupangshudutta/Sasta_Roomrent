@@ -9,7 +9,7 @@ import { PaymentPanel } from "@/features/payments/components/payment-panel";
 import { getPaymentsForBooking } from "@/features/payments/queries";
 import { getWallet } from "@/features/wallet/queries";
 import { walletUseForToken } from "@/features/wallet/schema";
-import { paymentsAvailable } from "@/lib/payments/registry";
+import { paymentsAvailableNow } from "@/lib/payments/registry";
 import { getBookingById, getBookingContacts, getPartyNames } from "@/features/bookings/queries";
 
 export const metadata: Metadata = { title: "Booking request" };
@@ -21,11 +21,12 @@ export default async function TenantBookingDetailPage({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const booking = await getBookingById(id);
   if (!booking) notFound();
-  const [names, contacts, payments, settings, wallet] = await Promise.all([
+  const [names, contacts, payments, settings, paymentsOn, wallet] = await Promise.all([
     getPartyNames([booking.id]),
     getBookingContacts(booking.id),
     getPaymentsForBooking(booking.id),
     getPlatformSettings(),
+    paymentsAvailableNow(),
     getWallet(booking.tenant_id),
   ]);
   // An open order of this booking that holds wallet money gives it back if paid again.
@@ -68,7 +69,7 @@ export default async function TenantBookingDetailPage({
         bookingStatus={booking.status}
         audience="tenant"
         payments={payments}
-        paymentsEnabled={paymentsAvailable()}
+        paymentsEnabled={paymentsOn}
         tokenAmount={Number(settings.booking_token_amount)}
         walletAvailable={walletAvailable}
       />

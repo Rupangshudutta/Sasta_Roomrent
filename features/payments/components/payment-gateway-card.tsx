@@ -41,8 +41,8 @@ export function PaymentGatewayCard({
       <CardBody className="space-y-4">
         {!paymentsEnabled ? (
           <Alert tone="info">
-            Online payments are switched off (PAYMENTS_ENABLED or gateway keys missing), so tenants
-            do not see the pay button yet.
+            Online payments are off, so room seekers do not see the pay button yet. Switch them on
+            in the card above once the chosen gateway has its keys.
           </Alert>
         ) : null}
         {state?.ok ? <Alert tone="success">{state.message}</Alert> : null}

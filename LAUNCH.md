@@ -12,12 +12,13 @@ State on 2026-12-22. Tick these off here as they are done.
       limit, "Confirm signup" template, "Confirm email" on, IP address forwarding. The region move made a
       new project, so check each one there even if it was set on Tokyo.
 - [ ] **Payments** (section 2, step 4): add the Paysharp keys, `PAYSHARP_WEBHOOK_TOKEN` and
-      `PAYOUT_DATA_KEY` as Worker secrets, set `PAYMENTS_ENABLED=true`, redeploy, pick Paysharp in
-      Admin → Payments. Until then tenants see no pay button and the owner payout form offers UPI only.
+      `PAYOUT_DATA_KEY` as Worker secrets, pick Paysharp in Admin → Payments and press **Switch payments
+      on** there. Until then tenants see no pay button and the owner payout form offers UPI only.
 - [ ] **A real Paysharp sandbox payment** end to end (order, UPI app or QR, webhook, `paid` in Admin →
       Payments, a refund). Ask Paysharp whether webhooks are signed; today the URL token is the only check.
-- [ ] **Owner payouts are recorded nowhere.** The admin pays owners by hand from Admin → Payout details;
-      decide how to track which tokens were paid out before real money arrives.
+- [ ] **Owner payouts** (issue #61): the admin sends each token by hand, then records the UTR in Admin →
+      Owner payouts. The owner gets the token less the commission set in Admin → Commission (default 10%, a
+      different rate per owner if needed), due once the tenant moves in.
 - [ ] **Signed-in flows on the live site**: the partner, wallet and account-settings flows have been
       tested end to end locally only. Sign in as each role on the live site once.
 - [ ] **Supabase plan** for 1 lakh+ users (issue #22) and the Mumbai Advisor review (issue #56).
@@ -60,7 +61,6 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
 | `NEXT_PUBLIC_SUPABASE_URL`                                                     | ✅       | ✅                | ✅ variable                        | Supabase project URL                                                                                                                                                                                                                                                |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`                                         | ✅       | ✅                | ✅ variable                        | Anon key; safe in the browser, RLS applies                                                                                                                                                                                                                          |
 | `SUPABASE_SECRET_KEY`                                                          | —        | ✅                | —                                  | Service role, in `lib/supabase/admin.ts` (webhook, payments, emails, and since migration 0023 the rate limiter and view counter: add it **before** running Database migrate) and on Auth calls only in `lib/supabase/auth-ip-forwarding.ts` (must be `sb_secret_…`) |
-| `PAYMENTS_ENABLED`                                                             | —        | ✅ `false`        | —                                  | Master switch for the booking-token flow (until KYC)                                                                                                                                                                                                                |
 | `SUPABASE_TIMING_LOG`                                                          | —        | optional `true`   | —                                  | Diagnostics: one `db.call` log line per Supabase query with its duration (default off)                                                                                                                                                                              |
 | `PAYSHARP_API_BASE_URL`, `PAYSHARP_API_TOKEN`                                  | —        | ✅                | —                                  | Paysharp UPI orders, status checks, UPI ID checks for owner payouts (base URL from Paysharp; sandbox and live differ)                                                                                                                                               |
 | `PAYSHARP_WEBHOOK_TOKEN`                                                       | —        | ✅                | —                                  | Random 24+ characters; goes in the Paysharp webhook URL because Paysharp does not sign webhooks                                                                                                                                                                     |
@@ -144,17 +144,18 @@ Cloudflare has **two** places for variables, and `NEXT_PUBLIC_*` must be in both
      `ZohoPay.payments.CREATE,ZohoPay.payments.READ,ZohoPay.refunds.READ` (sandbox: `ZohoPaySandbox.*`),
      exchange the code for a refresh token, add the `ZOHO_*` secrets, and add a webhook to
      `WORKER_URL/api/payments/webhook/zoho` for `payment.succeeded`, `payment.failed`, `refund.succeeded`.
-   - Add `PAYOUT_DATA_KEY` before owners can save bank accounts (migration 0031 is already live). Set
-     `PAYMENTS_ENABLED=true`, redeploy, pick the gateway in Admin → Payments, and test with each gateway's
-     sandbox before switching to live keys after KYC.
-   - There is **no on/off switch in the admin pages**: the pay button appears only when
-     `PAYMENTS_ENABLED=true`, `SUPABASE_SECRET_KEY` works and at least one gateway has all its keys
-     (`paymentsAvailable()` in `lib/payments/registry.ts`). Admin → Payments shows "Online payments are
-     switched off" until then, and a gateway without keys cannot be picked.
+   - Add `PAYOUT_DATA_KEY` before owners can save bank accounts (migration 0031 is already live). Pick
+     the gateway in Admin → Payments, then press **Switch payments on** there. It refuses while that
+     gateway is missing a key and names the missing ones. The pay button also needs a working
+     `SUPABASE_SECRET_KEY` (`paymentsAvailable()` in `lib/payments/registry.ts`). Test with each
+     gateway's sandbox before switching to live keys after KYC. The old `PAYMENTS_ENABLED` variable is
+     no longer read (issue #61); delete it from the Worker.
    - Money flow: the tenant pays the booking token (`platform_settings.booking_token_amount`, default
-     ₹499, change it in SQL) into Sasta Room's gateway account after the owner accepts. The admin pays the
-     owner by hand to the UPI ID or bank account in Admin → Payout details; the app records neither the
-     payout nor which tokens were paid out.
+     ₹499, change it in SQL) into Sasta Room's gateway account after the owner accepts. Admin → Owner
+     payouts lists each paid token as To send (owner marked the tenant as moved in), On hold (not moved
+     in yet), Needs a decision (booking closed after paying) or Sent. Send the owner the token less the commission
+     (shown on each row) by UPI or bank transfer from Sasta Room's account, then record the UTR with **Mark as sent**; the owner
+     is notified and sees it on their Payouts page. Set the commission in Admin → Commission.
 5. **Email**: verify your sending domain in Resend, set `EMAIL_FROM="Sasta Room <no-reply@yourdomain>"`.
    Until then emails are skipped and logged as `email.skipped`.
 6. **Region / latency**: the Supabase project runs in Mumbai (`ap-south-1`, `tvpumxjbruwoimjsnlas`; moved
@@ -255,7 +256,7 @@ git fetch origin && git checkout main && git merge --ff-only origin/Rupangshu-De
   (or `npx wrangler rollback`). Instant.
 - **Database**: migrations are forward-only. Write a new migration that reverses the change; never edit an
   applied file. Data-destructive migrations must ship with the reversing migration prepared in the same PR.
-- **Payments**: set `PAYMENTS_ENABLED=false` and redeploy. Existing `created` orders simply expire at the gateway. To move off a failing gateway without
+- **Payments**: press **Switch payments off** in Admin → Payments (no redeploy). Open orders are still confirmed, and unpaid ones expire at the gateway. To move off a failing gateway without
   stopping payments, switch it in Admin → Payments instead; open orders keep reconciling on their own gateway.
 
 ## 5. Day-one playbook

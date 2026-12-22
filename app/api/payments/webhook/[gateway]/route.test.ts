@@ -20,7 +20,6 @@ vi.mock("@/lib/config/server-env", () => ({
     ZOHO_PAYMENTS_API_BASE_URL: "https://payments.zoho.in/api/v1",
     ZOHO_ACCOUNTS_URL: "https://accounts.zoho.in",
   },
-  featureFlags: { paymentsEnabled: true },
 }));
 
 const reconcilePayment = vi.fn();

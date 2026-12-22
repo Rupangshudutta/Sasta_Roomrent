@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { indianPhoneSchema } from "@/features/auth/schema";
+import { isGoogleMapsUrl } from "@/lib/maps";
 
 /**
  * Listing form validation. Mirrors the database constraints in
@@ -84,6 +85,13 @@ const money = (label: string, min: number) =>
 const optionalMoney = (label: string) =>
   z.preprocess((v) => (v === "" || v === undefined || v === null ? 0 : v), money(label, 0));
 
+/** A coordinate from the browser's geolocation, sent in a hidden field; empty means none. */
+const coordinate = (min: number, max: number) =>
+  z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? null : v),
+    z.coerce.number().min(min).max(max).nullable(),
+  );
+
 export const listingFormSchema = z
   .object({
     intent: z.enum(listingIntentValues).default("draft"),
@@ -120,6 +128,18 @@ export const listingFormSchema = z
       .string()
       .trim()
       .regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit pincode"),
+    // Google Maps location (issue #64): a pasted link, or the phone's coordinates.
+    mapUrl: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v ? v : null))
+      .refine((v) => v === null || isGoogleMapsUrl(v), {
+        message:
+          "Paste a Google Maps link (it starts with https://maps.app.goo.gl/ or https://www.google.com/maps)",
+      }),
+    latitude: coordinate(-90, 90),
+    longitude: coordinate(-180, 180),
     totalRooms: wholeNumber("Enter the number of rooms").pipe(
       z.number().min(1, "At least 1 room").max(500, "At most 500 rooms"),
     ),
@@ -180,6 +200,10 @@ export const listingFormSchema = z
       message: "Enter the city name (letters only)",
     },
   )
+  .refine((v) => (v.latitude === null) === (v.longitude === null), {
+    path: ["mapUrl"],
+    message: "The location from your phone is incomplete. Use it again or paste a link.",
+  })
   .refine((v) => v.guestPolicy !== "until" || Boolean(v.guestsUntil), {
     path: ["guestsUntil"],
     message: "Pick the time guests must leave by",
@@ -208,6 +232,9 @@ export function toPropertyRow(values: ListingFormValues, cityId: number) {
     city_id: cityId,
     state: values.state,
     pincode: values.pincode,
+    map_url: values.mapUrl,
+    latitude: values.latitude,
+    longitude: values.longitude,
     total_rooms: values.totalRooms,
     available_rooms: values.availableRooms,
     available_from: values.availableFrom ?? null,

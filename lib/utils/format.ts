@@ -12,6 +12,24 @@ export function formatInr(amount: number | string | null | undefined): string {
   return inr.format(value);
 }
 
+const inrPaise = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Money that is sent or split, where paise matter: ₹449.10, ₹49.90. Whole amounts stay short
+ * (₹499), so a token without a split reads as before.
+ */
+export function formatInrExact(amount: number | string | null | undefined): string {
+  if (amount === null || amount === undefined) return "—";
+  const value = typeof amount === "string" ? Number(amount) : amount;
+  if (!Number.isFinite(value)) return "—";
+  return Number.isInteger(value) ? inr.format(value) : inrPaise.format(value);
+}
+
 /** ₹8K+ style short form for city cards. */
 export function formatInrShort(amount: number | string | null | undefined): string {
   if (amount === null || amount === undefined) return "—";

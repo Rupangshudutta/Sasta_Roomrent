@@ -41,7 +41,7 @@ app/                       Routes only; pages stay thin and call features/
 │                          refer & earn, profile
 ├── (partner)/partner/     Listing Partner: overview, owner leads, wallet, profile
 ├── (admin)/admin/         Admin: overview, listings review, users, contact inbox, payments,
-│                          payout details, partners, referrals, wallets
+│                          owner payouts, commission, partners, referrals, wallets
 ├── api/health/            Health and configuration report (names missing variables, never values)
 ├── api/payments/webhook/[gateway]/   Paysharp, Cashfree and Zoho webhooks
 ├── auth/callback/, auth/confirm/     Email-link and code exchange for Supabase Auth
@@ -139,13 +139,19 @@ The reward amount and the wallet limits are admin settings (Admin → Referrals,
   the owner accepts, from the booking page (`/dashboard/bookings/[id]`). On a phone Paysharp opens a UPI
   app; on a computer it shows a QR code. Cashfree uses its SDK and Zoho its widget.
 - **Owner payout**: owners save one UPI ID or one bank account at `/owner/payouts`; the bank number is
-  encrypted with `PAYOUT_DATA_KEY` before it reaches Postgres. Admin → Payout details (`/admin/payouts`)
-  lists them and reveals a full number when needed (each reveal is audited). The admin then sends the
-  money by hand from the business bank or UPI app. **The app does not send money to owners and does not
-  yet record which tokens were paid out to whom.** The owner is owed the whole token, wallet part
-  included.
-- **Commission**: `platform_settings.commission_rate` (default 10%) is stored but not used anywhere in
-  the code yet.
+  encrypted with `PAYOUT_DATA_KEY` before it reaches Postgres. **Admin → Owner payouts**
+  (`/admin/payouts`, migration 0039) lists every paid token: **To send** once the owner marks the tenant
+  as moved in, **On hold** before that, **Needs a decision** if the booking closed after paying, and
+  **Sent**. The admin sends the money by hand from the business bank or UPI app, then records the UTR
+  with **Mark as sent**. Postgres checks the token is paid and due, fills the owner, amount and
+  destination itself, refuses a second record and notifies the owner, who sees each token on
+  `/owner/payouts`. The owner is owed the token less Sasta Room's commission. The app never sends money
+  by itself. A full bank number is revealed on demand, and each reveal is audited.
+- **Commission**: Sasta Room keeps a percentage of each token and the owner gets the rest. **Admin →
+  Commission** sets the default (`platform_settings.commission_rate`, 10%) and an own rate for any owner
+  (`owner_commission_rates`). The rate is fixed per token when the tenant pays it
+  (`booking_token_commissions`), so a later change never alters tokens already paid. It is taken on the
+  whole token, wallet part included, because Sasta Room covers the wallet part.
 - **Refunds** are issued in the gateway's dashboard; the webhook and status check then mark the payment
   `refunded` here.
 - **Rent and deposit** are not collected online; the payment `purpose` enum keeps `security_deposit` and
@@ -153,29 +159,32 @@ The reward amount and the wallet limits are admin settings (Admin → Referrals,
 
 ### Switching online payments on
 
-The admin cannot switch payments on from the website. `paymentsAvailable()` in
-`lib/payments/registry.ts` needs all three of these, set as Cloudflare Worker secrets:
+An admin switches payments on and off in **Admin → Payments** (`platform_settings.payments_enabled`,
+migration 0039; the old `PAYMENTS_ENABLED` variable is no longer read). `paymentsAvailable()` in
+`lib/payments/registry.ts` shows the pay button only when all three hold:
 
-1. `PAYMENTS_ENABLED=true`,
-2. `SUPABASE_SECRET_KEY` (payment rows are written with the service role),
-3. every key of at least one gateway (Paysharp: `PAYSHARP_API_BASE_URL`, `PAYSHARP_API_TOKEN`,
-   `PAYSHARP_WEBHOOK_TOKEN`; Cashfree and Zoho: see `.env.example`).
+1. the switch is on,
+2. `SUPABASE_SECRET_KEY` works (payment rows are written with the service role),
+3. the chosen gateway has every key (Paysharp: `PAYSHARP_API_BASE_URL`, `PAYSHARP_API_TOKEN`,
+   `PAYSHARP_WEBHOOK_TOKEN`; Cashfree and Zoho: see `.env.example`), set as Cloudflare Worker secrets.
 
-Then redeploy. **Admin → Payments** only picks which configured gateway new orders use: a gateway
-without keys shows "Keys missing" and cannot be picked, and the page shows a notice while payments are
-off. `/api/health` names any missing key. Full steps: [`LAUNCH.md`](./LAUNCH.md) §2 step 4.
+The switch refuses to turn on while the chosen gateway is missing a key, and names the missing ones. It
+is read fresh on every page, not from the per-isolate settings cache, so a change shows at once.
+Switching off stops new orders, while open ones are still confirmed. A gateway without keys shows "Keys
+missing" and cannot be picked. `/api/health` names any missing key and reports the switch under
+`flags`. Full steps: [`LAUNCH.md`](./LAUNCH.md) §2 step 4.
 
 ## Main modules
 
 | Module                          | What it does                                                                                                                                         |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `features/auth`                 | Sign-up with role, sign-in, email confirmation and resend, password reset, one account per phone and email                                           |
-| `features/listings`             | Owner listing form, bills and house rules, photo manager (compression, duplicate-photo check)                                                        |
+| `features/listings`             | Owner listing form (Google Maps link or current location), bills and house rules, photo manager (compression, duplicate-photo check)                 |
 | `features/search`               | Search page, filters, sort, gallery, view counter (`search_listing_cards()`, one round trip)                                                         |
 | `features/bookings`             | Booking requests, owner decision, booking detail with contact sharing                                                                                |
 | `features/favorites`, `reviews` | Saved rooms; reviews of an active or completed stay                                                                                                  |
-| `features/payments`             | Booking-token orders, status checks, admin gateway switch (`lib/payments/` talks to gateways)                                                        |
-| `features/payouts`              | Owner payout details (UPI ID checked through Paysharp when its keys are set; bank encrypted)                                                         |
+| `features/payments`             | Booking-token orders, status checks, admin payments switch and gateway choice (`lib/payments/` talks to gateways)                                    |
+| `features/payouts`              | Owner payout details (UPI checked through Paysharp; bank encrypted) and booking-token payouts (Mark as sent)                                         |
 | `features/referrals`            | Codes, share card, partner leads, partner approval, reward review, reward amount                                                                     |
 | `features/wallet`               | Balance and ledger, withdrawals, admin adjust and freeze, wallet settings                                                                            |
 | `features/admin`                | Overview counts, listing review (with matching photos from other listings), users (suspend, role)                                                    |
@@ -271,7 +280,7 @@ with the booking token, Listing Partners, referrals and the wallet built around 
 
 The launch is planned for the end of December 2026, for 1 lakh+ users. What is still open before then is
 listed in [`LAUNCH.md`](./LAUNCH.md) §0: Paysharp keys and a real sandbox payment, the Supabase dashboard
-email settings, the Supabase plan decision (issue #22) and a way to record owner payouts.
+email settings, the Supabase plan decision (issue #22), and confirming the owner payout rules (issue #61).
 
 After the core flow is stable: maps, chat, automated owner verification, recommendations,
 subscriptions, online rent and deposit collection, and automatic payouts.

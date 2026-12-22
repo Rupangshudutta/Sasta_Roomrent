@@ -8,7 +8,3 @@ import { parseServerEnv, type ServerEnv } from "./env";
  * secret ever ships to the browser.
  */
 export const serverEnv: ServerEnv = parseServerEnv(process.env);
-
-export const featureFlags = {
-  paymentsEnabled: serverEnv.PAYMENTS_ENABLED,
-} as const;

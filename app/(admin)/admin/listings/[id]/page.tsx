@@ -4,10 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ExactLocationRow } from "@/components/listings/exact-location-row";
 import { ActionButton } from "@/components/ui/action-button";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { OwnerCommissionForm } from "@/features/payouts/components/commission-forms";
+import { getOwnerCommission } from "@/features/payouts/queries";
 import { approveListingAction, setFeaturedAction } from "@/features/admin/actions";
 import { RejectListingForm } from "@/features/admin/components/reject-listing-form";
 import {
@@ -39,6 +42,7 @@ export default async function AdminListingDetailPage({
     getListingPhotoMatches(id),
   ]);
   if (!listing) notFound();
+  const commission = await getOwnerCommission(listing.owner_id);
 
   const photos = [...listing.photos].sort(
     (a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order,
@@ -154,6 +158,7 @@ export default async function AdminListingDetailPage({
                     .filter(Boolean)
                     .join(", ")}
                 />
+                <ExactLocationRow listing={listing} />
                 <Row
                   label="Contact on listing"
                   value={[listing.contact_phone, listing.alt_contact_phone]
@@ -239,6 +244,42 @@ export default async function AdminListingDetailPage({
                   {listingStatusMeta[listing.status].label.toLowerCase()} listing.
                 </p>
               ) : null}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Commission"
+              description="Agree Sasta Room's share of the booking token with the owner before you approve. Tokens paid from now on use it."
+            />
+            <CardBody className="space-y-3 text-sm">
+              {commission ? (
+                <>
+                  <p>
+                    <span className="font-semibold">{commission.rate}%</span>{" "}
+                    {commission.custom_rate === null ? (
+                      <Badge tone="neutral">default</Badge>
+                    ) : (
+                      <Badge tone="info">own rate</Badge>
+                    )}
+                    {commission.note ? (
+                      <span className="text-muted block text-xs">{commission.note}</span>
+                    ) : null}
+                  </p>
+                  <OwnerCommissionForm
+                    ownerId={commission.owner_id}
+                    customRate={commission.custom_rate}
+                    note={commission.note}
+                  />
+                  <Link href="/admin/commissions" className="text-primary text-xs hover:underline">
+                    All owners&apos; rates
+                  </Link>
+                </>
+              ) : (
+                <p className="text-muted">
+                  This account is not an owner, so no commission applies.
+                </p>
+              )}
             </CardBody>
           </Card>
 

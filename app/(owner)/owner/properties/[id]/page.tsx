@@ -2,6 +2,7 @@ import { Eye, Images, Star, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { ExactLocationRow } from "@/components/listings/exact-location-row";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -178,6 +179,7 @@ export default async function OwnerListingPage({
                 .filter(Boolean)
                 .join(", ")}
             />
+            <ExactLocationRow listing={listing} />
             <Row
               label="Contact"
               value={[listing.contact_phone, listing.alt_contact_phone].filter(Boolean).join(" / ")}

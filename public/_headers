@@ -6,7 +6,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://static.zohocdn.com; style-src 'self' 'unsafe-inline' https://static.zohocdn.com; img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://*.cashfree.com https://*.zohocdn.com; font-src 'self' data: https://static.zohocdn.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.cashfree.com https://*.zoho.in https://*.zohocdn.com; frame-src https://*.cashfree.com https://*.zoho.in https://*.zohocdn.com; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com https://*.zoho.in; frame-ancestors 'none'; upgrade-insecure-requests
 

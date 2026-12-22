@@ -218,6 +218,8 @@ export type OwnerCommission = {
   rate: number;
   note: string | null;
   updated_at: string | null;
+  live_listings: number;
+  pending_listings: number;
 };
 
 /** Admin: owners with the rate their next paid token gets, searchable by name, phone or email. */
@@ -233,7 +235,7 @@ export const getOwnerCommissions = cache(
     let query = supabase
       .from("owner_commissions")
       .select(
-        "owner_id, first_name, last_name, phone, email, custom_rate, rate, note, updated_at",
+        "owner_id, first_name, last_name, phone, email, custom_rate, rate, note, updated_at, live_listings, pending_listings",
         {
           count: "exact",
         },
@@ -257,6 +259,8 @@ export const getOwnerCommissions = cache(
         ...r,
         custom_rate: r.custom_rate === null ? null : Number(r.custom_rate),
         rate: Number(r.rate),
+        live_listings: Number(r.live_listings),
+        pending_listings: Number(r.pending_listings),
       })) as OwnerCommission[],
       total: count ?? 0,
     };
@@ -277,3 +281,29 @@ export const getMyCommissionRate = cache(async (ownerId: string): Promise<number
   }
   return data ? Number(data.rate) : null;
 });
+
+/** Admin: one owner's commission (own rate or the default), for the listing review page. */
+export const getOwnerCommission = cache(
+  async (ownerId: string): Promise<OwnerCommission | null> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("owner_commissions")
+      .select(
+        "owner_id, first_name, last_name, phone, email, custom_rate, rate, note, updated_at, live_listings, pending_listings",
+      )
+      .eq("owner_id", ownerId)
+      .maybeSingle();
+    if (error) {
+      console.error("payouts.ownerCommission failed", { code: error.code });
+      return null;
+    }
+    if (!data) return null;
+    return {
+      ...data,
+      custom_rate: data.custom_rate === null ? null : Number(data.custom_rate),
+      rate: Number(data.rate),
+      live_listings: Number(data.live_listings),
+      pending_listings: Number(data.pending_listings),
+    } as OwnerCommission;
+  },
+);

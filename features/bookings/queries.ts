@@ -17,6 +17,15 @@ export type BookingWithProperty = BookingRow & {
     locality: string;
     status: Database["public"]["Enums"]["listing_status"];
     contact_phone: string;
+    /** Readable by the owner, an admin, and anyone while the listing is live (RLS); the page
+     * shows them to the tenant only once the request is accepted. */
+    address_line1: string;
+    address_line2: string | null;
+    state: string;
+    pincode: string;
+    latitude: number | null;
+    longitude: number | null;
+    map_url: string | null;
     city: { name: string } | null;
     photos: { storage_path: string; is_primary: boolean; sort_order: number }[];
   } | null;
@@ -25,6 +34,7 @@ export type BookingWithProperty = BookingRow & {
 const bookingSelect = `
   *,
   property:properties ( id, title, property_type, locality, status, contact_phone,
+    address_line1, address_line2, state, pincode, latitude, longitude, map_url,
     city:cities ( name ), photos:property_photos ( storage_path, is_primary, sort_order ) )
 ` as const;
 

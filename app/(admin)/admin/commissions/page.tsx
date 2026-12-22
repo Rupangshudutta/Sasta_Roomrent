@@ -62,9 +62,10 @@ export default async function AdminCommissionsPage({
       <div>
         <h1 className="text-2xl font-bold">Commission</h1>
         <p className="text-muted text-sm">
-          Sasta Room keeps this share of each booking token and sends the owner the rest. A token
-          keeps the rate in force when the tenant paid it, so a change here applies to tokens paid
-          from now on. Every change is recorded in the audit log.
+          Every owner on Sasta Room, with the share of each booking token Sasta Room keeps. Agree
+          the rate with an owner before you approve their first listing (it can also be set on the
+          listing review page). A token keeps the rate in force when the tenant paid it, so a change
+          applies to tokens paid from now on. Every change is recorded in the audit log.
         </p>
       </div>
 
@@ -130,6 +131,12 @@ export default async function AdminCommissionsPage({
                   <td className="px-4 py-3">
                     {`${o.first_name} ${o.last_name}`.trim()}
                     <span className="text-muted block text-xs">{o.phone ?? o.email ?? ""}</span>
+                    <span className="text-muted block text-xs">
+                      {o.live_listings} live
+                      {o.pending_listings > 0
+                        ? ` · ${o.pending_listings} waiting for approval`
+                        : ""}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     <span className="font-medium">{o.rate}%</span>{" "}

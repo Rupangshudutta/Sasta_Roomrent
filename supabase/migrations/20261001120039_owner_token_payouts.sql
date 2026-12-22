@@ -151,6 +151,8 @@ select
   coalesce(o.rate, s.commission_rate) as rate,
   o.note,
   o.updated_at,
+  (select count(*) from public.properties p where p.owner_id = pr.id and p.status = 'approved') as live_listings,
+  (select count(*) from public.properties p where p.owner_id = pr.id and p.status = 'pending') as pending_listings,
   lower(concat_ws(' ', pr.first_name, pr.last_name, pr.phone, pr.email)) as search
 from public.profiles pr
 cross join public.platform_settings s

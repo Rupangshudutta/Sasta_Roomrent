@@ -302,6 +302,7 @@ export async function setOwnerCommissionAction(
       details: { rate, note: note ?? null },
     });
   revalidatePath("/admin/commissions");
+  revalidatePath("/admin/listings", "layout");
   revalidatePath("/owner/payouts");
   return ok(
     { rate },
@@ -342,6 +343,7 @@ export async function setDefaultCommissionAction(
   });
   invalidateSharedCache(PUBLIC_DATA_TAG);
   revalidatePath("/admin/commissions");
+  revalidatePath("/admin/listings", "layout");
   revalidatePath("/owner/payouts");
   return ok(
     { rate },

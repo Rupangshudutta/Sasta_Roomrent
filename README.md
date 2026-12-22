@@ -179,7 +179,7 @@ missing" and cannot be picked. `/api/health` names any missing key and reports t
 | Module                          | What it does                                                                                                                                         |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `features/auth`                 | Sign-up with role, sign-in, email confirmation and resend, password reset, one account per phone and email                                           |
-| `features/listings`             | Owner listing form, bills and house rules, photo manager (compression, duplicate-photo check)                                                        |
+| `features/listings`             | Owner listing form (Google Maps link or current location), bills and house rules, photo manager (compression, duplicate-photo check)                 |
 | `features/search`               | Search page, filters, sort, gallery, view counter (`search_listing_cards()`, one round trip)                                                         |
 | `features/bookings`             | Booking requests, owner decision, booking detail with contact sharing                                                                                |
 | `features/favorites`, `reviews` | Saved rooms; reviews of an active or completed stay                                                                                                  |

@@ -1,5 +1,11 @@
 # Runbook: move the Supabase project from Tokyo to Mumbai
 
+**Status: done on 2026-12-20.** The app, Database migrate and Production smoke point at the Mumbai
+project `tvpumxjbruwoimjsnlas`. The Tokyo project `zwnfcvpqxdnvdqrdihed` is kept untouched as a
+fallback until the owner deletes it (section 5). After the switch, the Mumbai project's missing
+`service_role` grants (issue #58) were fixed by migration 0037. This page stays as the record of how the
+move was done.
+
 Phase 4 of [db-latency-advisor-plan.md](./db-latency-advisor-plan.md). Supabase cannot change the
 region of an existing project, so this creates a new project in **Mumbai (`ap-south-1`)**, copies the
 schema, data and photos into it, and points the app at it.
